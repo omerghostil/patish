@@ -1,0 +1,3611 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>GHOST · RTSCOPE / ספקטרוגרם בזמן אמת</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Miriam+Libre:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap" />
+  <style>
+    :root {
+      /* Ghost neutrals (operational dark surface) */
+      --neutral-950: #0A0A0A;
+      --neutral-900: #131313;
+      --neutral-850: #1A1A1A;
+      --neutral-800: #262626;
+      --neutral-700: #3A3A3A;
+      --neutral-600: #525252;
+      --neutral-500: #737373;
+      --neutral-400: #A1A1A1;
+      --neutral-300: #BFBFBF;
+      --neutral-200: #E5E5E5;
+      --neutral-100: #F5F5F5;
+      --neutral-50:  #FAFAFA;
+      --white:       #FFFFFF;
+
+      /* Ghost accents */
+      --bronze:        #8B7355;
+      --bronze-light:  #A89478;
+      --bronze-dark:   #705E46;
+      --olive-mil:     #7A8B6D;
+
+      /* Status palette */
+      --status-active:  #34D399;  /* emerald-400 */
+      --status-warn:    #F59E0B;  /* amber-500 */
+      --status-error:   #EF4444;  /* red-500 */
+      --status-idle:    #525252;
+
+      /* Aliases used throughout */
+      --bg:           var(--neutral-950);
+      --bg-surface:   rgba(19, 19, 19, 0.7);          /* neutral-900/70 */
+      --bg-elev:      rgba(26, 26, 26, 0.92);
+      --bg-wave:      #06070A;
+      --grid:         rgba(255, 255, 255, 0.04);
+      --grid-strong:  rgba(168, 148, 120, 0.22);      /* bronze-light/22 */
+      --text:         var(--neutral-100);
+      --text-dim:     var(--neutral-400);
+      --border:       rgba(255, 255, 255, 0.06);
+      --border-strong: rgba(168, 148, 120, 0.25);     /* bronze/25 */
+
+      /* Geometry — Ghost system */
+      --radius-card:   24px;   /* rounded-3xl */
+      --radius-inner:  16px;   /* rounded-2xl */
+      --radius-pill:   999px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--neutral-950);
+      color: var(--text);
+      font-family: "Rubik", "Miriam Libre", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      overflow: hidden;
+      position: relative;
+      isolation: isolate;
+    }
+
+    /* Ghost signature: dot-grid bronze background overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(168, 148, 120, 0.10) 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 35%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Subtle bronze section divider line at the very top */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(168, 148, 120, 0.35) 30%,
+        rgba(168, 148, 120, 0.6) 50%,
+        rgba(168, 148, 120, 0.35) 70%,
+        transparent 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto auto;
+      height: 100%;
+      gap: 14px;
+      padding: 20px 22px;
+    }
+
+    /* ─── Header ─────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 2px 4px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Miriam Libre", "Rubik", system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--white);
+    }
+    .brand-mark .glyph {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--bronze);
+      box-shadow: 0 0 0 4px rgba(139, 115, 85, 0.16);
+    }
+    .brand-divider {
+      width: 1px;
+      height: 22px;
+      background: linear-gradient(180deg, transparent, rgba(168,148,120,0.55), transparent);
+    }
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .brand-meta .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--bronze-light);
+    }
+    .brand-meta h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--neutral-100);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mic-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(19, 19, 19, 0.78);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px 8px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--neutral-300);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-idle);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+      flex-shrink: 0;
+    }
+    .mic-status[data-status="active"] {
+      color: var(--neutral-100);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .mic-status[data-status="active"] .dot {
+      background: var(--status-active);
+      animation: pulse-active 1.6s ease-out infinite;
+    }
+    .mic-status[data-status="requesting"] .dot { background: var(--status-warn); }
+    .mic-status[data-status="error"] {
+      color: #FECACA;
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+    .mic-status[data-status="error"] .dot { background: var(--status-error); }
+
+    @keyframes pulse-active {
+      0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+      70%  { box-shadow: 0 0 0 12px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    /* ─── Display (spectrogram fills the entire area) ────────────── */
+    .display {
+      display: block;
+      min-height: 0;
+      height: 100%;
+    }
+    .display .panel {
+      height: 100%;
+    }
+    .panel {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--neutral-800);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      min-height: 0;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+        0 24px 60px -30px rgba(0, 0, 0, 0.7);
+    }
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(180deg,
+        rgba(168, 148, 120, 0.06) 0%,
+        transparent 18%);
+    }
+    .panel canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .panel .label {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--bronze-light);
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      pointer-events: none;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      background: rgba(10, 10, 10, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .label-hint {
+      margin-inline-start: 4px;
+      opacity: 0.7;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--neutral-300);
+      text-transform: none;
+    }
+    .spec-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .marks-badge {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--bronze-light);
+      background: rgba(139, 115, 85, 0.14);
+      border: 1px solid rgba(168, 148, 120, 0.5);
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .marks-badge.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ─── Stats ──────────────────────────────────────────────────── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--neutral-800);
+      border-radius: var(--radius-inner);
+      padding: 14px 6px;
+      position: relative;
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      padding: 4px 14px;
+      position: relative;
+    }
+    .stat + .stat::before {
+      content: "";
+      position: absolute;
+      right: 0; /* RTL: divider on the right side of each cell */
+      top: 20%;
+      bottom: 20%;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(168, 148, 120, 0.22), transparent);
+    }
+    .stat .k {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--bronze-light);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+    .stat .v {
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--neutral-100);
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+    .stat .sub {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--neutral-500);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .stat .sub b {
+      color: var(--bronze-light);
+      font-weight: 700;
+    }
+
+    /* ─── Controls bar ───────────────────────────────────────────── */
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 6px 2px 2px;
+    }
+
+    button {
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--neutral-100);
+      background: rgba(26, 26, 26, 0.85);
+      border: 1px solid var(--neutral-800);
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      transition: transform 0.08s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) {
+      background: rgba(38, 38, 38, 0.95);
+      border-color: rgba(168, 148, 120, 0.4);
+      color: var(--white);
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.32; cursor: not-allowed; }
+    button:focus-visible {
+      outline: none;
+      border-color: rgba(168, 148, 120, 0.7);
+      box-shadow: 0 0 0 3px rgba(139, 115, 85, 0.28);
+    }
+
+    .device-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .device-row label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--bronze-light);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+    .device-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: rgba(26, 26, 26, 0.85);
+      color: var(--neutral-100);
+      border: 1px solid var(--neutral-800);
+      border-radius: var(--radius-pill);
+      padding: 11px 18px 11px 38px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      min-width: 240px;
+      max-width: 340px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'><path d='M1 1.5L6 6.5L11 1.5' stroke='%23A89478' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat: no-repeat;
+      background-position: left 14px center;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .device-select:hover {
+      background-color: rgba(38, 38, 38, 0.95);
+      border-color: rgba(168, 148, 120, 0.4);
+    }
+    .device-select:focus {
+      outline: none;
+      border-color: rgba(168, 148, 120, 0.7);
+      box-shadow: 0 0 0 3px rgba(139, 115, 85, 0.28);
+    }
+    .device-select option {
+      color: var(--neutral-950);
+      background: var(--white);
+      font-weight: 500;
+    }
+    .spacer { flex: 1 1 0; min-width: 0; }
+
+    .device-source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-inline-start: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      background: rgba(122, 139, 109, 0.14);
+      color: var(--olive-mil);
+      border: 1px solid rgba(122, 139, 109, 0.5);
+    }
+    .device-source-tag[hidden] { display: none; }
+
+    /* Primary CTA — Ghost neutral-950 pill */
+    button.primary {
+      background: var(--neutral-100);
+      color: var(--neutral-950);
+      border: 1px solid var(--neutral-100);
+      font-weight: 700;
+      padding: 12px 22px;
+      letter-spacing: 0.04em;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--white);
+      border-color: var(--white);
+      color: var(--neutral-950);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+    }
+    /* Danger variant — Ghost terracotta/red */
+    button.primary.danger {
+      background: rgba(239, 68, 68, 0.92);
+      border-color: rgba(239, 68, 68, 0.92);
+      color: var(--white);
+    }
+    button.primary.danger:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 1);
+      border-color: rgba(220, 38, 38, 1);
+      color: var(--white);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+    }
+
+    /* ─── Toast ──────────────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-24px);
+      background: rgba(19, 19, 19, 0.95);
+      border: 1px solid var(--border-strong);
+      color: var(--neutral-100);
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 18px 50px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 50;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast.error  { border-color: rgba(239, 68, 68, 0.55); color: #FECACA; }
+    .toast.success { border-color: rgba(122, 139, 109, 0.55); color: #DDE8D2; }
+
+    /* ─── Error banner ───────────────────────────────────────────── */
+    .err-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: var(--radius-inner);
+      color: #FECACA;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .err-banner.show { display: flex; }
+    .err-banner button {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #FECACA;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .err-banner button:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(239, 68, 68, 0.85);
+      color: var(--white);
+    }
+
+    /* ─── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 720px) {
+      .app { padding: 14px; gap: 10px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat + .stat::before { display: none; }
+      .stat { padding: 8px 10px; border-bottom: 1px solid rgba(168, 148, 120, 0.10); }
+      .brand-meta h1 { font-size: 14px; }
+      .brand-mark { font-size: 11px; letter-spacing: 0.28em; }
+      .device-select { min-width: 0; flex: 1 1 100%; }
+      .tpl-panel { width: 100%; max-width: 100%; }
+    }
+
+    /* ─── Pattern Templates: badge, panel, modal, alert ─────────── */
+    .templates-badge {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--bronze-light);
+      background: rgba(122, 139, 109, 0.16);
+      border: 1px solid rgba(122, 139, 109, 0.55);
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .templates-badge.show { opacity: 1; transform: translateY(0); }
+
+    /* Templates toggle button in controls bar */
+    button.tpl-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+    }
+    button.tpl-toggle .glyph-bars {
+      display: inline-block;
+      width: 14px;
+      height: 11px;
+      position: relative;
+    }
+    button.tpl-toggle .glyph-bars::before,
+    button.tpl-toggle .glyph-bars::after,
+    button.tpl-toggle .glyph-bars > i {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+    button.tpl-toggle .glyph-bars::before { top: 0; }
+    button.tpl-toggle .glyph-bars > i { top: 50%; transform: translateY(-50%); display: block; }
+    button.tpl-toggle .glyph-bars::after { bottom: 0; }
+    button.tpl-toggle .count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(139, 115, 85, 0.22);
+      border: 1px solid rgba(168, 148, 120, 0.55);
+      color: var(--bronze-light);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+    button.tpl-toggle.active {
+      border-color: rgba(168, 148, 120, 0.65);
+      color: var(--white);
+      background: rgba(38, 38, 38, 0.95);
+    }
+
+    /* Side drawer panel */
+    .tpl-panel-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      z-index: 55;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .tpl-panel-backdrop.show { opacity: 1; pointer-events: auto; }
+
+    .tpl-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 380px;
+      max-width: 92vw;
+      background: rgba(13, 13, 13, 0.97);
+      border-right: 1px solid var(--border-strong);
+      z-index: 60;
+      transform: translateX(-100%);
+      transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 20px 0 60px -20px rgba(0, 0, 0, 0.7);
+    }
+    .tpl-panel.show { transform: translateX(0); }
+
+    .tpl-panel .tpl-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tpl-panel .tpl-head .title {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .tpl-panel .tpl-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--neutral-100);
+    }
+    .tpl-panel .tpl-head .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--bronze-light);
+    }
+    .tpl-panel .tpl-head .close-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--neutral-400);
+      font-size: 20px;
+      line-height: 1;
+    }
+    .tpl-panel .tpl-head .close-btn:hover {
+      color: var(--white);
+      border-color: var(--border-strong);
+      background: rgba(38, 38, 38, 0.85);
+    }
+
+    .tpl-panel .toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .tpl-panel .toolbar button {
+      padding: 8px 12px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+    .tpl-panel .detection-toggle {
+      display: inline-flex; align-items: center; gap: 10px;
+      margin-inline-end: auto;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--neutral-300);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tpl-panel .detection-toggle .label-txt { color: var(--bronze-light); }
+    .tpl-panel .switch {
+      position: relative;
+      width: 40px; height: 22px;
+      background: var(--neutral-800);
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      transition: background 0.18s ease, border-color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .tpl-panel .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px; height: 16px;
+      background: var(--neutral-400);
+      border-radius: 999px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .tpl-panel .switch.on {
+      background: rgba(122, 139, 109, 0.34);
+      border-color: rgba(122, 139, 109, 0.65);
+    }
+    .tpl-panel .switch.on::after {
+      transform: translateX(18px);
+      background: var(--olive-mil);
+    }
+
+    .tpl-panel .panel-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 22px 24px;
+    }
+    .tpl-empty {
+      text-align: center;
+      color: var(--neutral-500);
+      font-size: 12px;
+      padding: 36px 8px;
+      line-height: 1.7;
+    }
+
+    .tpl-row {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .tpl-row:last-child { border-bottom: none; }
+    .tpl-row .thumb {
+      width: 64px; height: 44px;
+      border-radius: 8px;
+      background: #000;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: block;
+    }
+    .tpl-row .thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .tpl-row .meta {
+      display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .tpl-row .meta .top-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tpl-row .meta .top-row .label-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--neutral-100);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .tpl-row .meta .row-actions {
+      display: inline-flex; gap: 6px; flex-shrink: 0;
+    }
+    .tpl-row .meta .row-actions button {
+      padding: 5px 9px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+    }
+    .tpl-row .meta .row-actions .icon-btn {
+      width: 28px; height: 28px;
+      padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 999px;
+    }
+    .tpl-row .meta .row-actions .icon-btn.danger {
+      color: #FCA5A5; border-color: rgba(239, 68, 68, 0.45);
+    }
+    .tpl-row .meta .row-actions .icon-btn.danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.7);
+      color: var(--white);
+    }
+    .tpl-row .meta .controls {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .tpl-row .meta .controls .threshold-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bronze-light);
+    }
+    .tpl-row .meta .controls input[type=range] {
+      flex: 1 1 auto;
+      accent-color: var(--bronze);
+      min-width: 0;
+    }
+    .tpl-row .meta .controls .pct {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--neutral-200);
+      min-width: 36px;
+      text-align: end;
+      font-weight: 700;
+    }
+    .tpl-row.muted .thumb { opacity: 0.4; }
+    .tpl-row.muted .label-text::after {
+      content: "· מושתק";
+      color: var(--neutral-500);
+      font-weight: 500;
+      margin-inline-start: 6px;
+      font-size: 11px;
+    }
+
+    /* Save Template Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      padding: 24px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 32px 90px -20px rgba(0, 0, 0, 0.85);
+    }
+    .modal h3 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--neutral-100);
+      letter-spacing: -0.01em;
+    }
+    .modal .subtitle {
+      font-size: 12px;
+      color: var(--neutral-400);
+      margin-bottom: 16px;
+    }
+    .modal .thumb-preview {
+      width: 100%;
+      height: 132px;
+      background: #000;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+    }
+    .modal .thumb-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .modal .form-row { margin-bottom: 16px; }
+    .modal label.field-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--bronze-light);
+      margin-bottom: 8px;
+    }
+    .modal input[type=text] {
+      width: 100%;
+      background: rgba(10, 10, 10, 0.65);
+      color: var(--neutral-100);
+      border: 1px solid var(--neutral-800);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font: inherit;
+      font-weight: 500;
+    }
+    .modal input[type=text]:focus {
+      outline: none;
+      border-color: rgba(168, 148, 120, 0.7);
+      box-shadow: 0 0 0 3px rgba(139, 115, 85, 0.24);
+    }
+    .modal .threshold-control {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .modal .threshold-control input[type=range] {
+      flex: 1 1 auto;
+      accent-color: var(--bronze);
+    }
+    .modal .threshold-control .pct {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--bronze-light);
+      font-variant-numeric: tabular-nums;
+      min-width: 56px;
+      text-align: end;
+    }
+    .modal .modal-actions {
+      display: flex; gap: 10px; justify-content: flex-end;
+      margin-top: 6px;
+    }
+    .modal .modal-actions button.ghost {
+      background: transparent;
+      color: var(--neutral-300);
+    }
+    .modal .modal-actions button.ghost:hover {
+      background: rgba(38, 38, 38, 0.85);
+      color: var(--white);
+    }
+
+    /* Alert overlay (flashing) */
+    .alert-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .alert-overlay.show { display: flex; }
+    .alert-overlay::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 10px rgba(239, 68, 68, 0.9);
+      animation: alert-flash 0.55s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes alert-flash {
+      0%, 100% { opacity: 0.18; }
+      50% { opacity: 1; }
+    }
+    .alert-card {
+      position: relative;
+      background: rgba(10, 10, 10, 0.94);
+      border: 2px solid rgba(239, 68, 68, 0.85);
+      border-radius: var(--radius-card);
+      padding: 28px 40px;
+      text-align: center;
+      box-shadow: 0 0 90px rgba(239, 68, 68, 0.42);
+      max-width: 80vw;
+      animation: alert-pop 0.25s ease-out;
+    }
+    @keyframes alert-pop {
+      0%   { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1);    opacity: 1; }
+    }
+    .alert-card .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #FCA5A5;
+      margin-bottom: 10px;
+    }
+    .alert-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 4vw, 38px);
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+    .alert-card .score {
+      font-size: 13px;
+      color: var(--neutral-300);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .hidden-input { display: none; }
+
+    /* ─── Drone Guard · horizontal frequency threshold line ────────────── */
+    /* The wrapper fills the panel; children are positioned via --guard-y
+       (a CSS variable holding the line's Y in percent of the panel height). */
+    .drone-guard {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      --guard-y: 30%;
+    }
+    .drone-guard[data-enabled="false"] { display: none; }
+
+    .drone-guard .line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: var(--guard-y);
+      height: 0;
+      border-top: 2px dashed rgba(239, 68, 68, 0.85);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+      transform: translateY(-1px);
+      pointer-events: none;
+    }
+    .drone-guard .zone {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: var(--guard-y);
+      background: linear-gradient(180deg,
+        rgba(239, 68, 68, 0.10) 0%,
+        rgba(239, 68, 68, 0.04) 60%,
+        rgba(239, 68, 68, 0.00) 100%);
+      pointer-events: none;
+    }
+    .drone-guard .readout {
+      position: absolute;
+      right: 56px;
+      top: var(--guard-y);
+      transform: translateY(-50%);
+      background: rgba(10, 10, 10, 0.88);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #FCA5A5;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .drone-guard .handle {
+      position: absolute;
+      right: 12px;
+      top: var(--guard-y);
+      transform: translateY(-50%);
+      width: 34px;
+      height: 22px;
+      background: rgba(239, 68, 68, 0.95);
+      border: 1px solid #FCA5A5;
+      border-radius: 8px;
+      cursor: ns-resize;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.50);
+      touch-action: none;
+      user-select: none;
+    }
+    .drone-guard .handle::before {
+      content: "≡";
+      font-size: 14px;
+      line-height: 0;
+      transform: translateY(-1px);
+    }
+    .drone-guard .handle:hover { background: rgba(239, 68, 68, 1); }
+    .drone-guard.dragging .handle { background: #DC2626; }
+
+    /* Compact settings card · bottom-left of the spectrogram panel.
+       Bottom-left keeps it clear of the drone-guard handle (right side)
+       and the marks/templates badges (top-left). */
+    .drone-card {
+      position: absolute;
+      bottom: 14px;
+      left: 18px;
+      z-index: 5;
+      background: rgba(10, 10, 10, 0.88);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 220px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      color: var(--neutral-200);
+    }
+    .drone-card[data-enabled="true"] { display: flex; }
+    .drone-card .head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #FCA5A5;
+      font-weight: 700;
+    }
+    .drone-card .head .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #EF4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+      animation: drone-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes drone-pulse {
+      0%, 100% { opacity: 0.55; }
+      50%      { opacity: 1; }
+    }
+    .drone-card .head .spacer { flex: 1; }
+    .drone-card .head button {
+      appearance: none;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--neutral-300);
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0;
+    }
+    .drone-card .head button:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+    .drone-card .row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+    }
+    .drone-card .row .lbl {
+      color: var(--neutral-400);
+      font-size: 11px;
+      min-width: 78px;
+    }
+    .drone-card .row .val {
+      margin-right: auto;
+      font-weight: 700;
+      color: var(--white);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+    .drone-card .row input[type="range"] {
+      flex: 1;
+      accent-color: #EF4444;
+    }
+    .drone-card .row input.lbl-input {
+      flex: 1;
+      min-width: 0;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--white);
+      padding: 6px 9px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      direction: rtl;
+      text-align: right;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drone-card .row input.lbl-input::placeholder {
+      color: var(--neutral-500, rgba(255,255,255,0.35));
+    }
+    .drone-card .row input.lbl-input:focus {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .drone-card .mute-btn {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--neutral-300);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+    }
+    .drone-card .mute-btn[data-muted="true"] {
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.10);
+    }
+    .drone-card .level-bar {
+      position: relative;
+      height: 6px;
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .drone-card .level-bar > i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #84cc16 0%, #facc15 60%, #ef4444 100%);
+      transition: width 0.06s linear;
+    }
+    .drone-card .level-bar > b {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 4px rgba(0,0,0,0.6);
+    }
+
+    /* Drone-Guard variant of the controls-bar button (red accent) */
+    button.drone-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+    }
+    button.drone-toggle .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #4B4B4B;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.drone-toggle.active {
+      border-color: rgba(239, 68, 68, 0.65);
+      color: var(--white);
+      background: rgba(38, 18, 18, 0.95);
+    }
+    button.drone-toggle.active .dot {
+      background: #EF4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+      animation: drone-pulse 1.4s ease-in-out infinite;
+    }
+
+    /* Distinct alert-overlay flavor for drone detections (sharper red) */
+    .alert-overlay.drone::before {
+      box-shadow: inset 0 0 0 14px rgba(220, 38, 38, 0.95);
+    }
+    .alert-overlay.drone .alert-card {
+      border-color: rgba(220, 38, 38, 0.95);
+      box-shadow: 0 0 110px rgba(220, 38, 38, 0.55);
+    }
+    .alert-overlay.drone .alert-card .eyebrow { color: #FECACA; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">
+          <span class="glyph" aria-hidden="true"></span>
+          <span>Ghost</span>
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="brand-meta">
+          <span class="eyebrow">Rtscope · Audio</span>
+          <h1>ספקטרוגרם בזמן אמת</h1>
+        </div>
+      </div>
+      <div class="mic-status" id="micStatus" data-status="idle">
+        <span class="dot"></span>
+        <span id="micStatusText">המיקרופון כבוי</span>
+        <span class="device-source-tag" id="deviceSourceTag" hidden>iPhone · Continuity</span>
+      </div>
+    </header>
+
+    <div class="display">
+      <div class="panel">
+        <canvas id="specCanvas"></canvas>
+        <canvas id="specOverlay" class="spec-overlay" aria-label="סימון מקטעים על הספקטוגרם"></canvas>
+        <div class="label">Spectrogram<span class="label-hint">· לחץ וגרור כדי לשמור תבנית</span></div>
+        <div class="marks-badge" id="marksBadge">0 סימונים</div>
+        <div class="templates-badge" id="templatesBadge">0 תבניות</div>
+        <div class="drone-guard" id="droneGuardEl" data-enabled="false" aria-hidden="true">
+          <div class="zone" aria-hidden="true"></div>
+          <div class="line" aria-hidden="true"></div>
+          <div class="readout" id="droneGuardReadout">— Hz</div>
+          <div class="handle" id="droneGuardHandle"
+               role="slider"
+               aria-label="גרור לכוון את סף תדר הרחפן"
+               aria-valuemin="20" aria-valuemax="24000" aria-valuenow="4200"
+               tabindex="0"></div>
+        </div>
+        <div class="drone-card" id="droneCard" data-enabled="false" role="group" aria-label="הגדרות גבול רחפן">
+          <div class="head">
+            <span class="dot"></span>
+            <span>Drone Guard</span>
+            <span class="spacer"></span>
+            <button type="button" id="droneCloseBtn" title="סגור פאנל גבול רחפן" aria-label="סגור">×</button>
+          </div>
+          <div class="row">
+            <span class="lbl">תדר סף</span>
+            <span class="val" id="droneFreqText">— Hz</span>
+          </div>
+          <div class="row">
+            <span class="lbl">סף עוצמה</span>
+            <input type="range" id="droneEnergy" min="40" max="240" step="1" value="150" />
+            <span class="val" id="droneEnergyText">150</span>
+          </div>
+          <div class="row">
+            <span class="lbl">עוצמה מעל</span>
+            <div class="level-bar" aria-hidden="true"><i id="droneLevelFill"></i><b id="droneLevelMark"></b></div>
+          </div>
+          <div class="row">
+            <span class="lbl">מלל התראה</span>
+            <input type="text" id="droneAlertLabel" class="lbl-input"
+                   maxlength="60" autocomplete="off" spellcheck="false"
+                   placeholder="זוהה רחפן · תדר"
+                   aria-label="טקסט מותאם אישית לחלון ההתראה" />
+          </div>
+          <div class="row">
+            <span class="lbl">צליל</span>
+            <button type="button" class="mute-btn" id="droneMuteBtn" data-muted="false">השתק</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="k">עוצמה · RMS (dBFS)</span>
+        <span class="v" id="statRms">—</span>
+        <span class="sub" id="statRunAvgRms">ממוצע מההפעלה <b>—</b></span>
+      </div>
+      <div class="stat">
+        <span class="k">שיא · Peak (dBFS)</span>
+        <span class="v" id="statPeak">—</span>
+        <span class="sub" id="statPeakHold">שיא מקסימלי <b>—</b></span>
+      </div>
+      <div class="stat">
+        <span class="k">תדר דומיננטי</span>
+        <span class="v" id="statFreq">—</span>
+        <span class="sub" id="statRunAvgFreq">ממוצע מההפעלה <b>—</b></span>
+      </div>
+      <div class="stat">
+        <span class="k">קצב דגימה</span>
+        <span class="v" id="statRate">—</span>
+        <span class="sub">רזולוציית תדר <b id="statBinHz">—</b></span>
+      </div>
+      <div class="stat">
+        <span class="k">FPS</span>
+        <span class="v" id="statFps">—</span>
+        <span class="sub">פריימים לשנייה</span>
+      </div>
+    </div>
+
+    <div class="err-banner" id="errBanner" role="alert">
+      <span id="errBannerText">לא ניתן להציג ספקטרוגרם ללא הרשאה למיקרופון</span>
+      <button id="retryBtn">נסה שוב</button>
+    </div>
+
+    <div class="controls">
+      <div class="device-row">
+        <label for="deviceSelect">מקור קול</label>
+        <select id="deviceSelect" class="device-select" aria-label="בחר מקור קול">
+          <option value="">מיקרופון ברירת מחדל</option>
+        </select>
+        <button id="refreshDevicesBtn" type="button" title="רענן רשימת מכשירי קלט">רענן רשימה</button>
+      </div>
+      <button id="tplPanelBtn" type="button" class="tpl-toggle" title="פתח פאנל תבניות וזיהוי">
+        <span class="glyph-bars" aria-hidden="true"><i></i></span>
+        <span>תבניות</span>
+        <span class="count" id="tplPanelCount">0</span>
+      </button>
+      <button id="droneGuardBtn" type="button" class="drone-toggle" title="הפעל/כבה גבול תדר לזיהוי רחפן" aria-pressed="false">
+        <span class="dot" aria-hidden="true"></span>
+        <span>גבול רחפן</span>
+      </button>
+      <div class="spacer"></div>
+      <button id="toggleRunBtn" class="primary">הפעל ספקטרוגרם</button>
+      <button id="freezeBtn" disabled>הקפא תצוגה</button>
+      <button id="saveBtn" disabled>שמור צילום ספקטרוגרם</button>
+    </div>
+  </div>
+
+  <div class="tpl-panel-backdrop" id="tplPanelBackdrop"></div>
+  <aside class="tpl-panel" id="tplPanel" role="complementary" aria-label="פאנל תבניות">
+    <div class="tpl-head">
+      <div class="title">
+        <span class="eyebrow">Pattern Library</span>
+        <h2>תבניות שמורות</h2>
+      </div>
+      <button type="button" class="close-btn" id="tplPanelCloseBtn" title="סגור פאנל" aria-label="סגור">×</button>
+    </div>
+    <div class="toolbar">
+      <div class="detection-toggle" id="detectionToggleWrap" role="switch" aria-checked="true" tabindex="0">
+        <span class="switch on" id="detectionSwitch"></span>
+        <span class="label-txt" id="detectionLabel">סריקה פעילה</span>
+      </div>
+      <button type="button" id="tplExportBtn" title="ייצא את כל התבניות לקובץ JSON">ייצא JSON</button>
+      <button type="button" id="tplImportBtn" title="ייבא תבניות מקובץ JSON">ייבא JSON</button>
+      <button type="button" id="tplClearAllBtn" title="מחק את כל התבניות">נקה הכל</button>
+      <input type="file" accept="application/json,.json" id="tplImportFile" class="hidden-input" />
+    </div>
+    <div class="panel-body" id="tplListEl">
+      <div class="tpl-empty">עדיין לא נשמרו תבניות.<br/>סמן מקטע על הספקטוגרם כדי ליצור.</div>
+    </div>
+  </aside>
+
+  <div class="modal-backdrop" id="saveTplBackdrop" role="dialog" aria-modal="true" aria-labelledby="saveTplTitle">
+    <div class="modal" id="saveTplModal">
+      <h3 id="saveTplTitle">שמירת תבנית חדשה</h3>
+      <div class="subtitle">תייג את התבנית והגדר את סף הביטחון לזיהוי חי.</div>
+      <div class="thumb-preview"><img id="saveTplThumb" alt="תצוגה מקדימה של התבנית" /></div>
+      <div class="form-row">
+        <label for="saveTplLabelInput" class="field-label">תווית</label>
+        <input type="text" id="saveTplLabelInput" maxlength="64" placeholder="לדוגמה: צפצוף מנוע, צעקה, אזעקה…" />
+      </div>
+      <div class="form-row">
+        <label for="saveTplThreshold" class="field-label">סף בטחון</label>
+        <div class="threshold-control">
+          <input type="range" id="saveTplThreshold" min="50" max="99" value="75" />
+          <span class="pct" id="saveTplThresholdPct">75%</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="saveTplCancelBtn">בטל</button>
+        <button type="button" class="primary" id="saveTplConfirmBtn">שמור תבנית</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert-overlay" id="alertOverlay" role="alert" aria-live="assertive">
+    <div class="alert-card">
+      <div class="eyebrow">Pattern Detected</div>
+      <h2 id="alertOverlayTitle">זוהתה תבנית</h2>
+      <div class="score" id="alertOverlayScore">ביטחון 0%</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    'use strict';
+
+    const state = {
+      audioCtx: null,
+      stream: null,
+      source: null,
+      analyser: null,
+      sampleRate: 0,
+      timeBuf: null,
+      freqBuf: null,
+      running: false,
+      frozen: false,
+      hasData: false,
+      rafId: 0,
+      status: 'idle',
+      fps: 0,
+      fpsLast: 0,
+      fpsFrames: 0,
+      selectedDeviceId: '',
+      activeDeviceId: '',
+      activeDeviceLabel: '',
+      switching: false,
+      // Energy-domain accumulators for mathematically-correct running averages.
+      // Average RMS over time = sqrt( mean(rms²) ), NOT mean(rms).
+      runRmsSqSum: 0,
+      runRmsCount: 0,
+      runPeakHold: 0,
+      // Geometric mean for frequency (perceptual / log-scale).
+      runFreqLogSum: 0,
+      runFreqCount: 0,
+      marks: [],
+      drag: null,
+      templates: [],
+      detection: { enabled: true, lastHitAt: {} },
+      pendingTemplate: null,
+      /* Drone-Guard · sustained energy above a user-set freq line triggers a
+         distinct "drone detected" alert. freqHz/energyThreshold are tunable
+         from the floating settings card; aboveCount/lastHitAt/lastLevel are
+         runtime-only. */
+      droneGuard: {
+        enabled: false,
+        freqHz: 4200,        /* default: 4.2 kHz — typical small-drone band */
+        energyThreshold: 150,/* byte value 0..255 (≈ –40 dB headroom) */
+        muted: false,
+        customLabel: '',     /* user-defined alert title; empty = default */
+        aboveCount: 0,
+        lastHitAt: 0,
+        lastLevel: 0,
+        lastPeakBin: 0
+      }
+    };
+
+    let nextMarkId = 1;
+    const MARK_MIN_SIZE = 6;
+    const MARK_CLOSE_BTN = 22;
+    const MARK_DRAG_THRESHOLD = 4;
+    // Ghost bronze accent for spectrogram marks
+    const MARK_FILL = 'rgba(168, 148, 120, 0.16)';
+    const MARK_STROKE = 'rgba(212, 188, 154, 0.95)';
+    const MARK_FILL_PREVIEW = 'rgba(168, 148, 120, 0.26)';
+    const MARK_STROKE_PREVIEW = 'rgba(232, 208, 174, 1)';
+
+    const knownInputIds = new Set();
+
+    const $ = (id) => document.getElementById(id);
+    const specCanvas = $('specCanvas');
+    const specOverlay = $('specOverlay');
+    const specCtx = specCanvas.getContext('2d', { alpha: false });
+    const overlayCtx = specOverlay.getContext('2d');
+    const micStatusEl = $('micStatus');
+    const micStatusText = $('micStatusText');
+    const deviceSourceTag = $('deviceSourceTag');
+    const errBanner = $('errBanner');
+    const errBannerText = $('errBannerText');
+    const retryBtn = $('retryBtn');
+    const toggleRunBtn = $('toggleRunBtn');
+    const freezeBtn = $('freezeBtn');
+    const saveBtn = $('saveBtn');
+    const deviceSelect = $('deviceSelect');
+    const refreshDevicesBtn = $('refreshDevicesBtn');
+    const toastEl = $('toast');
+    const statRms = $('statRms');
+    const statPeak = $('statPeak');
+    const statFreq = $('statFreq');
+    const statRate = $('statRate');
+    const statFps = $('statFps');
+    const statRunAvgRms = $('statRunAvgRms');
+    const statPeakHold = $('statPeakHold');
+    const statRunAvgFreq = $('statRunAvgFreq');
+    const statBinHz = $('statBinHz');
+    const marksBadge = $('marksBadge');
+
+    function resetRunStats() {
+      state.runRmsSqSum = 0;
+      state.runRmsCount = 0;
+      state.runPeakHold = 0;
+      state.runFreqLogSum = 0;
+      state.runFreqCount = 0;
+      statRunAvgRms.innerHTML = 'ממוצע מההפעלה <b>—</b>';
+      statPeakHold.innerHTML = 'שיא מקסימלי <b>—</b>';
+      statRunAvgFreq.innerHTML = 'ממוצע מההפעלה <b>—</b>';
+    }
+
+    // Energy-domain RMS averaging: sqrt( mean(rms²) ). This is the
+    // mathematically correct way to average RMS samples over time.
+    function runAvgRms() {
+      return state.runRmsCount > 0 ? Math.sqrt(state.runRmsSqSum / state.runRmsCount) : 0;
+    }
+    // Geometric mean (log-domain) better matches human pitch perception.
+    function runAvgFreqHz() {
+      return state.runFreqCount > 0 ? Math.exp(state.runFreqLogSum / state.runFreqCount) : 0;
+    }
+
+    const STATUS_MAP = {
+      idle: 'המיקרופון כבוי',
+      requesting: 'מבקש הרשאה למיקרופון…',
+      active: 'המיקרופון פעיל',
+      error: 'שגיאה בגישה למיקרופון'
+    };
+
+    function setStatus(kind) {
+      state.status = kind;
+      micStatusEl.dataset.status = kind;
+      let label = STATUS_MAP[kind] || kind;
+      if (kind === 'active' && state.activeDeviceLabel) {
+        label = 'פעיל · ' + shortDeviceName(state.activeDeviceLabel);
+      }
+      micStatusText.textContent = label;
+      const showTag = kind === 'active' && isIphoneLabel(state.activeDeviceLabel);
+      deviceSourceTag.hidden = !showTag;
+    }
+
+    function shortDeviceName(name) {
+      if (!name) return '';
+      if (name.length <= 38) return name;
+      return name.slice(0, 36) + '…';
+    }
+
+    function isIphoneLabel(label) {
+      if (!label) return false;
+      const l = label.toLowerCase();
+      return l.includes('iphone') || label.includes('אייפון');
+    }
+
+    function formatDeviceLabel(label, index) {
+      const base = label && label.trim() ? label.trim() : `מיקרופון ${index + 1}`;
+      if (isIphoneLabel(label)) return base + '  · אייפון (המשכיות)';
+      return base;
+    }
+
+    let toastTimer = 0;
+    function showToast(msg, kind) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('error', 'success');
+      if (kind) toastEl.classList.add(kind);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function showError(msg) {
+      errBannerText.textContent = msg;
+      errBanner.classList.add('show');
+    }
+    function hideError() {
+      errBanner.classList.remove('show');
+    }
+
+    function sizeSpecCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = specCanvas.getBoundingClientRect();
+      const newW = Math.max(1, Math.round(rect.width * dpr));
+      const newH = Math.max(1, Math.round(rect.height * dpr));
+      const sizeChanged = specCanvas.width !== newW || specCanvas.height !== newH;
+      specCanvas.width = newW;
+      specCanvas.height = newH;
+      specCtx.setTransform(1, 0, 0, 1, 0, 0);
+      specCtx.fillStyle = '#000';
+      specCtx.fillRect(0, 0, newW, newH);
+      specOverlay.width = newW;
+      specOverlay.height = newH;
+      overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+      if (sizeChanged && state.marks.length > 0) {
+        state.marks = [];
+        updateMarksUi();
+        showToast('הסימונים נוקו עקב שינוי גודל', 'error');
+      }
+      drawOverlay();
+    }
+    function resizeAll() {
+      sizeSpecCanvas();
+    }
+    const ro = new ResizeObserver(() => resizeAll());
+    ro.observe(specCanvas);
+
+    function buildAudioConstraints(deviceId) {
+      const audio = {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1
+      };
+      if (deviceId) audio.deviceId = { exact: deviceId };
+      return { audio };
+    }
+
+    function describeMicError(err) {
+      const name = err && err.name;
+      if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+        return 'לא ניתן להציג ספקטרוגרם ללא הרשאה למיקרופון';
+      }
+      if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+        return 'לא נמצא המיקרופון שנבחר. בחר מקור אחר';
+      }
+      if (name === 'NotReadableError') {
+        return 'המיקרופון תפוס על ידי אפליקציה אחרת';
+      }
+      return 'לא ניתן לגשת למיקרופון. בדוק הרשאות מערכת';
+    }
+
+    function attachTrackHandlers(stream) {
+      stream.getAudioTracks().forEach((track) => {
+        track.addEventListener('ended', () => {
+          if (!state.running) return;
+          if (state.stream !== stream) return;
+          showToast('מקור הקול נותק', 'error');
+          if (state.selectedDeviceId) {
+            state.selectedDeviceId = '';
+            deviceSelect.value = '';
+            switchDevice('').catch(() => stopAudio());
+          } else {
+            stopAudio();
+          }
+        });
+      });
+    }
+
+    async function startAudio() {
+      if (state.running) return;
+      setStatus('requesting');
+      hideError();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(
+          buildAudioConstraints(state.selectedDeviceId)
+        );
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AC();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0;
+        source.connect(analyser);
+
+        state.stream = stream;
+        state.source = source;
+        state.audioCtx = audioCtx;
+        state.analyser = analyser;
+        state.sampleRate = audioCtx.sampleRate;
+        state.timeBuf = new Float32Array(analyser.fftSize);
+        state.freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        state.running = true;
+        state.frozen = false;
+        state.hasData = true;
+        state.fpsLast = performance.now();
+        state.fpsFrames = 0;
+        resetRunStats();
+        state.marks = [];
+        nextMarkId = 1;
+        updateMarksUi();
+
+        const track = stream.getAudioTracks()[0];
+        const settings = track && track.getSettings ? track.getSettings() : {};
+        state.activeDeviceId = (settings && settings.deviceId) || state.selectedDeviceId || '';
+        state.activeDeviceLabel = (track && track.label) || '';
+        attachTrackHandlers(stream);
+
+        sizeSpecCanvas();
+
+        setStatus('active');
+        statRate.textContent = (state.sampleRate / 1000).toFixed(1) + ' kHz';
+        const binHz = state.sampleRate / analyser.fftSize;
+        statBinHz.textContent = (binHz < 10 ? binHz.toFixed(2) : binHz.toFixed(1)) + ' Hz/bin';
+        /* Now that the real analyser/sampleRate is live, re-snap the
+           drone-guard line to the correct Y for its stored frequency. */
+        updateDroneGuardUi();
+        toggleRunBtn.textContent = 'עצור ספקטרוגרם';
+        toggleRunBtn.classList.add('danger');
+        freezeBtn.disabled = false;
+        freezeBtn.textContent = 'הקפא תצוגה';
+        saveBtn.disabled = false;
+
+        state.rafId = requestAnimationFrame(renderLoop);
+
+        refreshDeviceList({ silent: true }).catch(() => {});
+      } catch (err) {
+        const msg = describeMicError(err);
+        setStatus('error');
+        showError(msg);
+        toggleRunBtn.textContent = 'הפעל ספקטרוגרם';
+        toggleRunBtn.classList.remove('danger');
+        freezeBtn.disabled = true;
+      }
+    }
+
+    async function switchDevice(deviceId) {
+      state.selectedDeviceId = deviceId || '';
+      if (!state.running) return;
+      if (state.switching) return;
+      state.switching = true;
+      const previousStream = state.stream;
+      const previousSource = state.source;
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia(
+          buildAudioConstraints(state.selectedDeviceId)
+        );
+        try { previousSource && previousSource.disconnect(); } catch (_) {}
+        if (previousStream) previousStream.getTracks().forEach((t) => t.stop());
+        const newSource = state.audioCtx.createMediaStreamSource(newStream);
+        newSource.connect(state.analyser);
+        state.stream = newStream;
+        state.source = newSource;
+        const track = newStream.getAudioTracks()[0];
+        const settings = track && track.getSettings ? track.getSettings() : {};
+        state.activeDeviceId = (settings && settings.deviceId) || state.selectedDeviceId || '';
+        state.activeDeviceLabel = (track && track.label) || '';
+        attachTrackHandlers(newStream);
+        setStatus('active');
+        showToast(
+          isIphoneLabel(state.activeDeviceLabel)
+            ? 'עברנו למיקרופון האייפון בהמשכיות'
+            : 'מקור הקול הוחלף',
+          'success'
+        );
+      } catch (err) {
+        showToast(describeMicError(err), 'error');
+        if (deviceSelect.value !== state.activeDeviceId) {
+          deviceSelect.value = state.activeDeviceId || '';
+          state.selectedDeviceId = state.activeDeviceId || '';
+        }
+      } finally {
+        state.switching = false;
+      }
+    }
+
+    function stopAudio() {
+      state.running = false;
+      state.frozen = false;
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      state.rafId = 0;
+      if (state.source) {
+        try { state.source.disconnect(); } catch (_) {}
+        state.source = null;
+      }
+      if (state.stream) {
+        state.stream.getTracks().forEach(t => t.stop());
+        state.stream = null;
+      }
+      if (state.analyser) {
+        try { state.analyser.disconnect(); } catch (_) {}
+        state.analyser = null;
+      }
+      if (state.audioCtx) {
+        const ctx = state.audioCtx;
+        state.audioCtx = null;
+        ctx.close().catch(() => {});
+      }
+      state.activeDeviceId = '';
+      state.activeDeviceLabel = '';
+      setStatus('idle');
+      toggleRunBtn.textContent = 'הפעל ספקטרוגרם';
+      toggleRunBtn.classList.remove('danger');
+      freezeBtn.disabled = true;
+      freezeBtn.textContent = 'הקפא תצוגה';
+    }
+
+    // Ghost heat ramp — neutral black → deep slate → bronze-dark → bronze → bronze-light → warm cream.
+    // Replaces the legacy magenta/green ramp with a brand-aligned perceptual gradient.
+    function heat(v) {
+      if (v <= 0) return [6, 7, 10];
+      if (v >= 1) return [250, 240, 220];
+      const stops = [
+        [0.00, [6,   7,   10]],
+        [0.18, [22,  20,  28]],
+        [0.38, [70,  55,  45]],
+        [0.58, [122, 96,  68]],
+        [0.78, [180, 152, 116]],
+        [0.92, [222, 198, 158]],
+        [1.00, [250, 240, 220]]
+      ];
+      for (let i = 1; i < stops.length; i++) {
+        if (v <= stops[i][0]) {
+          const a = stops[i - 1], b = stops[i];
+          const t = (v - a[0]) / (b[0] - a[0]);
+          return [
+            (a[1][0] + (b[1][0] - a[1][0]) * t) | 0,
+            (a[1][1] + (b[1][1] - a[1][1]) * t) | 0,
+            (a[1][2] + (b[1][2] - a[1][2]) * t) | 0
+          ];
+        }
+      }
+      return [250, 240, 220];
+    }
+
+    let specColImage = null;
+    function drawSpectrogramColumn(freq) {
+      const W = specCanvas.width;
+      const H = specCanvas.height;
+      if (W < 2 || H < 1) return;
+      specCtx.imageSmoothingEnabled = false;
+      specCtx.drawImage(specCanvas, -1, 0);
+
+      const N = freq.length;
+      if (!specColImage || specColImage.height !== H) {
+        specColImage = specCtx.createImageData(1, H);
+      }
+      const data = specColImage.data;
+      const logMin = Math.log(1);
+      const logMax = Math.log(N - 1);
+      const denomY = Math.max(1, H - 1);
+      for (let y = 0; y < H; y++) {
+        const t = (H - 1 - y) / denomY;
+        const bin = Math.exp(logMin + t * (logMax - logMin));
+        const b0 = Math.floor(bin);
+        const b1 = Math.min(N - 1, b0 + 1);
+        const frac = bin - b0;
+        const raw = freq[b0] * (1 - frac) + freq[b1] * frac;
+        const v = raw / 255;
+        const col = heat(v);
+        const off = y * 4;
+        data[off]     = col[0];
+        data[off + 1] = col[1];
+        data[off + 2] = col[2];
+        data[off + 3] = 255;
+      }
+      specCtx.putImageData(specColImage, W - 1, 0);
+    }
+
+    function updateMarksUi() {
+      const n = state.marks.length;
+      marksBadge.textContent = n === 1 ? 'סימון אחד' : n + ' סימונים';
+      marksBadge.classList.toggle('show', n > 0);
+    }
+
+    function dragToRect(drag) {
+      const x = Math.min(drag.startX, drag.currentX);
+      const y = Math.min(drag.startY, drag.currentY);
+      const width = Math.abs(drag.currentX - drag.startX);
+      const height = Math.abs(drag.currentY - drag.startY);
+      return { x, y, width, height };
+    }
+
+    function getMarkCloseRect(mark) {
+      const size = Math.min(MARK_CLOSE_BTN, mark.width * 0.6, mark.height * 0.6);
+      return {
+        x: mark.x + mark.width - size,
+        y: mark.y,
+        width: size,
+        height: size,
+        size
+      };
+    }
+
+    function findCloseAt(x, y) {
+      for (let i = state.marks.length - 1; i >= 0; i--) {
+        const r = getMarkCloseRect(state.marks[i]);
+        if (r.size < 14) continue;
+        if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function drawMarkNumber(ctx, mark, num) {
+      const text = String(num);
+      const fontPx = 12;
+      ctx.font = '700 ' + fontPx + 'px "Rubik", -apple-system, system-ui, sans-serif';
+      const textW = ctx.measureText(text).width;
+      const padX = 8;
+      const boxW = textW + padX * 2;
+      const boxH = fontPx + 10;
+      const margin = 6;
+      if (mark.width < boxW + margin * 2 || mark.height < boxH + margin * 2) return;
+      const bx = mark.x + margin;
+      const by = mark.y + margin;
+      ctx.fillStyle = 'rgba(10, 10, 10, 0.82)';
+      roundRect(ctx, bx, by, boxW, boxH, 999);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(168, 148, 120, 0.5)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, bx + 0.5, by + 0.5, boxW - 1, boxH - 1, 999);
+      ctx.stroke();
+      ctx.fillStyle = '#D4BC9A';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + boxW / 2, by + boxH / 2 + 1);
+    }
+
+    function drawCloseButton(ctx, mark) {
+      const r = getMarkCloseRect(mark);
+      if (r.size < 14) return;
+      const cx = r.x + r.size / 2;
+      const cy = r.y + r.size / 2;
+      const rad = r.size / 2 - 2;
+      ctx.fillStyle = 'rgba(10, 10, 10, 0.82)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 188, 154, 0.95)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#FAFAFA';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      const off = rad * 0.46;
+      ctx.beginPath();
+      ctx.moveTo(cx - off, cy - off);
+      ctx.lineTo(cx + off, cy + off);
+      ctx.moveTo(cx + off, cy - off);
+      ctx.lineTo(cx - off, cy + off);
+      ctx.stroke();
+    }
+
+    function drawMark(ctx, mark, opts) {
+      opts = opts || {};
+      const fill = opts.preview ? MARK_FILL_PREVIEW : MARK_FILL;
+      const stroke = opts.preview ? MARK_STROKE_PREVIEW : MARK_STROKE;
+      ctx.fillStyle = fill;
+      ctx.fillRect(mark.x, mark.y, mark.width, mark.height);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      if (opts.preview) ctx.setLineDash([6, 4]);
+      ctx.strokeRect(mark.x + 1, mark.y + 1, mark.width - 2, mark.height - 2);
+      ctx.setLineDash([]);
+      if (!opts.preview && mark.num) {
+        drawMarkNumber(ctx, mark, mark.num);
+        if (!opts.noUi) drawCloseButton(ctx, mark);
+      }
+    }
+
+    function drawOverlay() {
+      const W = specOverlay.width;
+      const H = specOverlay.height;
+      overlayCtx.clearRect(0, 0, W, H);
+      state.marks.forEach((m) => drawMark(overlayCtx, m, { preview: false }));
+      if (state.drag && state.drag.moved) {
+        const rect = dragToRect(state.drag);
+        if (rect.width >= 2 && rect.height >= 2) {
+          drawMark(overlayCtx, rect, { preview: true });
+        }
+      }
+    }
+
+    function scrollMarksLeft() {
+      let changed = false;
+      for (let i = state.marks.length - 1; i >= 0; i--) {
+        state.marks[i].x -= 1;
+        if (state.marks[i].x + state.marks[i].width <= 0) {
+          state.marks.splice(i, 1);
+          changed = true;
+        }
+      }
+      if (changed) updateMarksUi();
+      if (state.drag && !state.drag.moved) {
+        state.drag.startX -= 1;
+        state.drag.currentX -= 1;
+      }
+    }
+
+    function clearAllMarks(silent) {
+      if (state.marks.length === 0) return;
+      state.marks = [];
+      updateMarksUi();
+      drawOverlay();
+      if (!silent) showToast('הסימונים נוקו', 'success');
+    }
+
+    function eventToCanvasCoords(e) {
+      const rect = specOverlay.getBoundingClientRect();
+      const scaleX = specOverlay.width / Math.max(1, rect.width);
+      const scaleY = specOverlay.height / Math.max(1, rect.height);
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    function onOverlayPointerDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      try { specOverlay.setPointerCapture(e.pointerId); } catch (_) {}
+      const { x, y } = eventToCanvasCoords(e);
+      state.drag = {
+        startX: x,
+        startY: y,
+        currentX: x,
+        currentY: y,
+        moved: false,
+        pointerId: e.pointerId,
+        closeIdx: findCloseAt(x, y)
+      };
+    }
+
+    function onOverlayPointerMove(e) {
+      if (!state.drag || state.drag.pointerId !== e.pointerId) return;
+      const { x, y } = eventToCanvasCoords(e);
+      state.drag.currentX = x;
+      state.drag.currentY = y;
+      if (!state.drag.moved) {
+        const dx = Math.abs(x - state.drag.startX);
+        const dy = Math.abs(y - state.drag.startY);
+        if (dx > MARK_DRAG_THRESHOLD || dy > MARK_DRAG_THRESHOLD) {
+          state.drag.moved = true;
+        }
+      }
+      drawOverlay();
+    }
+
+    function onOverlayPointerUp(e) {
+      if (!state.drag || state.drag.pointerId !== e.pointerId) return;
+      const drag = state.drag;
+      state.drag = null;
+      try { specOverlay.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (!drag.moved) {
+        const { x, y } = eventToCanvasCoords(e);
+        const closeIdx = findCloseAt(x, y);
+        if (closeIdx >= 0 && closeIdx === drag.closeIdx) {
+          state.marks.splice(closeIdx, 1);
+          updateMarksUi();
+          showToast('הסימון נמחק', 'success');
+        }
+      } else {
+        const rect = dragToRect(drag);
+        if (rect.width >= MARK_MIN_SIZE && rect.height >= MARK_MIN_SIZE) {
+          beginPendingTemplate(rect);
+        }
+      }
+      drawOverlay();
+    }
+
+    function onOverlayPointerCancel(e) {
+      if (!state.drag || state.drag.pointerId !== e.pointerId) return;
+      state.drag = null;
+      drawOverlay();
+    }
+
+    specOverlay.addEventListener('pointerdown', onOverlayPointerDown);
+    specOverlay.addEventListener('pointermove', onOverlayPointerMove);
+    specOverlay.addEventListener('pointerup', onOverlayPointerUp);
+    specOverlay.addEventListener('pointercancel', onOverlayPointerCancel);
+    specOverlay.addEventListener('pointerleave', onOverlayPointerCancel);
+    specOverlay.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Frequencies below this bin are ignored when looking for the dominant
+    // tone (cuts DC + sub-audible mic rumble that would otherwise dominate).
+    const MIN_FREQ_BIN = 2;
+    // byteFrequencyData is mapped into 0..255 across [minDecibels, maxDecibels]
+    // (defaults: -100, -30). A value of ~40 ≈ -89 dBFS — strict enough to reject
+    // ambient noise floor, loose enough to catch quiet speech / instruments.
+    const FREQ_NOISE_FLOOR = 40;
+
+    function computeStats(time, freq) {
+      let sumSq = 0;
+      let peak = 0;
+      for (let i = 0; i < time.length; i++) {
+        const v = time[i];
+        sumSq += v * v;
+        const a = v < 0 ? -v : v;
+        if (a > peak) peak = a;
+      }
+      const rms = Math.sqrt(sumSq / time.length);
+
+      let maxBin = 0;
+      let maxVal = 0;
+      const N = freq.length;
+      for (let i = MIN_FREQ_BIN; i < N; i++) {
+        if (freq[i] > maxVal) { maxVal = freq[i]; maxBin = i; }
+      }
+
+      let dominantHz = 0;
+      if (maxVal >= FREQ_NOISE_FLOOR && maxBin > 0 && maxBin < N - 1) {
+        // Parabolic (quadratic) interpolation around the peak bin — gives
+        // sub-bin precision for the true peak between discrete FFT bins.
+        const a = freq[maxBin - 1];
+        const b = freq[maxBin];
+        const c = freq[maxBin + 1];
+        const denom = (a - 2 * b + c);
+        let offset = denom !== 0 ? 0.5 * (a - c) / denom : 0;
+        if (offset > 1) offset = 1; else if (offset < -1) offset = -1;
+        const refinedBin = maxBin + offset;
+        const fftSize = state.analyser ? state.analyser.fftSize : 2048;
+        dominantHz = (refinedBin * state.sampleRate) / fftSize;
+      } else if (maxVal >= FREQ_NOISE_FLOOR) {
+        const fftSize = state.analyser ? state.analyser.fftSize : 2048;
+        dominantHz = (maxBin * state.sampleRate) / fftSize;
+      }
+      return { rms, peak, dominantHz };
+    }
+
+    function fmtDb(linear) {
+      if (linear <= 1e-6) return '-∞ dB';
+      const db = 20 * Math.log10(linear);
+      return db.toFixed(1) + ' dB';
+    }
+    function fmtHz(hz) {
+      if (!hz) return '—';
+      if (hz >= 1000) return (hz / 1000).toFixed(2) + ' kHz';
+      return Math.round(hz) + ' Hz';
+    }
+
+    function updateStats(s) {
+      statRms.textContent = fmtDb(s.rms);
+      statPeak.textContent = fmtDb(s.peak);
+      statFreq.textContent = fmtHz(s.dominantHz);
+
+      // Accumulate in the energy domain so the running average is true RMS.
+      state.runRmsSqSum += s.rms * s.rms;
+      state.runRmsCount++;
+      if (s.peak > state.runPeakHold) state.runPeakHold = s.peak;
+      if (s.dominantHz > 0) {
+        state.runFreqLogSum += Math.log(s.dominantHz);
+        state.runFreqCount++;
+      }
+
+      const avgRms = runAvgRms();
+      const avgRmsText = avgRms > 0 ? fmtDb(avgRms) : '—';
+      const peakHoldText = state.runPeakHold > 0 ? fmtDb(state.runPeakHold) : '—';
+      const avgHz = runAvgFreqHz();
+      const avgFreqText = avgHz > 0 ? fmtHz(avgHz) : '—';
+      statRunAvgRms.innerHTML = 'ממוצע מההפעלה <b>' + avgRmsText + '</b>';
+      statPeakHold.innerHTML = 'שיא מקסימלי <b>' + peakHoldText + '</b>';
+      statRunAvgFreq.innerHTML = 'ממוצע מההפעלה <b>' + avgFreqText + '</b>';
+    }
+
+    function updateFps(now) {
+      state.fpsFrames++;
+      const dt = now - state.fpsLast;
+      if (dt >= 500) {
+        state.fps = (state.fpsFrames * 1000) / dt;
+        state.fpsFrames = 0;
+        state.fpsLast = now;
+        statFps.textContent = state.fps.toFixed(0);
+      }
+    }
+
+    function renderLoop(now) {
+      if (!state.running) return;
+      if (!state.frozen && state.analyser) {
+        state.analyser.getFloatTimeDomainData(state.timeBuf);
+        state.analyser.getByteFrequencyData(state.freqBuf);
+        const isMarking = state.drag && state.drag.moved;
+        if (!isMarking) {
+          drawSpectrogramColumn(state.freqBuf);
+          if (state.marks.length > 0 || (state.drag && !state.drag.moved)) {
+            scrollMarksLeft();
+          }
+        }
+        drawOverlay();
+        const s = computeStats(state.timeBuf, state.freqBuf);
+        updateStats(s);
+        runDetection(now);
+        runDroneGuard(now);
+      } else {
+        drawOverlay();
+      }
+      updateFps(now);
+      state.rafId = requestAnimationFrame(renderLoop);
+    }
+
+    function toggleRun() {
+      if (state.running) stopAudio();
+      else startAudio();
+    }
+    function toggleFreeze() {
+      if (!state.running) return;
+      state.frozen = !state.frozen;
+      freezeBtn.textContent = state.frozen ? 'המשך תצוגה' : 'הקפא תצוגה';
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function timestampStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}`;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.arcTo(x + w, y, x + w, y + rr, rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+      ctx.lineTo(x + rr, y + h);
+      ctx.arcTo(x, y + h, x, y + h - rr, rr);
+      ctx.lineTo(x, y + rr);
+      ctx.arcTo(x, y, x + rr, y, rr);
+      ctx.closePath();
+    }
+
+    function saveImage() {
+      if (!state.hasData) {
+        showToast('אין עדיין מידע לשמירה', 'error');
+        return;
+      }
+      // Ghost-branded export — spectrogram-only, neutral-950 surface, bronze accents.
+      const W = 1600;
+      const HEADER = 120;
+      const FOOTER = 160;
+      const SPEC_H = 700;
+      const H = HEADER + SPEC_H + FOOTER;
+
+      const PAD = 36;
+      const RADIUS = 24;
+
+      // Ghost palette tokens
+      const BG = '#0A0A0A';
+      const SURFACE = '#131313';
+      const BORDER = 'rgba(168, 148, 120, 0.22)';
+      const BORDER_SOFT = 'rgba(255, 255, 255, 0.04)';
+      const TEXT = '#FAFAFA';
+      const TEXT_DIM = '#A1A1A1';
+      const BRONZE = '#8B7355';
+      const BRONZE_LIGHT = '#D4BC9A';
+      const OLIVE = '#7A8B6D';
+
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const ctx = out.getContext('2d');
+
+      // Base surface
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, W, H);
+
+      // Top bronze divider (Ghost section-divider-bronze)
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0.0, 'rgba(168, 148, 120, 0)');
+      grad.addColorStop(0.3, 'rgba(168, 148, 120, 0.45)');
+      grad.addColorStop(0.5, 'rgba(168, 148, 120, 0.75)');
+      grad.addColorStop(0.7, 'rgba(168, 148, 120, 0.45)');
+      grad.addColorStop(1.0, 'rgba(168, 148, 120, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, 1);
+
+      // ─── Header ────────────────────────────────────────────────
+      ctx.textBaseline = 'top';
+
+      // Brand glyph (square)
+      const glyphSize = 12;
+      const glyphX = PAD;
+      const glyphY = 36;
+      ctx.fillStyle = BRONZE;
+      roundRect(ctx, glyphX, glyphY, glyphSize, glyphSize, 2);
+      ctx.fill();
+      // Bronze soft halo
+      ctx.fillStyle = 'rgba(139, 115, 85, 0.16)';
+      roundRect(ctx, glyphX - 4, glyphY - 4, glyphSize + 8, glyphSize + 8, 4);
+      ctx.fill();
+      ctx.fillStyle = BRONZE;
+      roundRect(ctx, glyphX, glyphY, glyphSize, glyphSize, 2);
+      ctx.fill();
+
+      // GHOST wordmark
+      ctx.textAlign = 'left';
+      ctx.fillStyle = TEXT;
+      ctx.font = '700 16px "Miriam Libre", "Rubik", system-ui, sans-serif';
+      ctx.fillText('GHOST', glyphX + glyphSize + 12, 34);
+
+      // Divider line
+      ctx.fillStyle = 'rgba(168, 148, 120, 0.45)';
+      ctx.fillRect(glyphX + glyphSize + 12 + 64, 30, 1, 26);
+
+      // Eyebrow + title (LTR layout in export, since this is a brand-marked export)
+      ctx.fillStyle = BRONZE_LIGHT;
+      ctx.font = '700 11px "Rubik", system-ui, sans-serif';
+      ctx.fillText('RTSCOPE · AUDIO', glyphX + glyphSize + 12 + 80, 28);
+      ctx.fillStyle = TEXT;
+      ctx.font = '600 22px "Rubik", system-ui, sans-serif';
+      ctx.fillText('ספקטרוגרם בזמן אמת', glyphX + glyphSize + 12 + 80, 48);
+
+      // Timestamp pill — top right
+      ctx.textAlign = 'right';
+      const ts = new Date().toLocaleString('he-IL');
+      ctx.font = '600 11px "Rubik", system-ui, sans-serif';
+      const tsW = ctx.measureText(ts).width;
+      const pillH = 30;
+      const pillX = W - PAD - tsW - 28;
+      const pillY = 38;
+      ctx.fillStyle = 'rgba(19, 19, 19, 0.85)';
+      roundRect(ctx, pillX, pillY, tsW + 28, pillH, 999);
+      ctx.fill();
+      ctx.strokeStyle = BORDER;
+      ctx.lineWidth = 1;
+      roundRect(ctx, pillX + 0.5, pillY + 0.5, tsW + 27, pillH - 1, 999);
+      ctx.stroke();
+      ctx.fillStyle = TEXT_DIM;
+      ctx.fillText(ts, W - PAD - 14, pillY + 9);
+
+      // ─── Spectrogram panel (single, full-width) ────────────────
+      const sx = PAD, sy = HEADER, sw = W - PAD * 2, sh = SPEC_H;
+      ctx.fillStyle = '#06070A';
+      roundRect(ctx, sx, sy, sw, sh, RADIUS);
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      roundRect(ctx, sx, sy, sw, sh, RADIUS);
+      ctx.clip();
+      ctx.drawImage(specCanvas, sx, sy, sw, sh);
+      if (state.marks.length > 0) {
+        const scaleX = sw / Math.max(1, specOverlay.width);
+        const scaleY = sh / Math.max(1, specOverlay.height);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.scale(scaleX, scaleY);
+        state.marks.forEach((m) => drawMark(ctx, m, { preview: false, noUi: true }));
+        ctx.restore();
+      }
+      ctx.restore();
+      ctx.strokeStyle = BORDER_SOFT;
+      roundRect(ctx, sx + 0.5, sy + 0.5, sw - 1, sh - 1, RADIUS);
+      ctx.stroke();
+      drawLabelPill(ctx, 'SPECTROGRAM', sx + 18, sy + 18);
+      if (state.marks.length > 0) {
+        const marksLabel = state.marks.length === 1
+          ? 'סימון אחד'
+          : state.marks.length + ' סימונים';
+        drawLabelPill(ctx, marksLabel, sx + sw - 18, sy + 18, { align: 'right', accent: 'bronze' });
+      }
+
+      // ─── Footer stats ──────────────────────────────────────────
+      const runRmsAvg = runAvgRms();
+      const runAvgRmsText = runRmsAvg > 0 ? fmtDb(runRmsAvg) : '—';
+      const peakHoldText = state.runPeakHold > 0 ? fmtDb(state.runPeakHold) : '—';
+      const runAvgHz = runAvgFreqHz();
+      const runAvgFreqText = runAvgHz > 0 ? fmtHz(runAvgHz) : '—';
+
+      const labels = [
+        ['עוצמה · RMS', statRms.textContent, 'ממוצע: ' + runAvgRmsText],
+        ['שיא · PEAK',  statPeak.textContent, 'שיא מקסימלי: ' + peakHoldText],
+        ['תדר דומיננטי', statFreq.textContent, 'ממוצע: ' + runAvgFreqText],
+        ['קצב דגימה',   statRate.textContent, 'רזולוציה: ' + statBinHz.textContent]
+      ];
+      const footerY = H - FOOTER + 14;
+      const footerH = FOOTER - 28;
+      // Footer card background
+      ctx.fillStyle = SURFACE;
+      roundRect(ctx, PAD, footerY, W - PAD * 2, footerH, 16);
+      ctx.fill();
+      ctx.strokeStyle = BORDER_SOFT;
+      roundRect(ctx, PAD + 0.5, footerY + 0.5, W - PAD * 2 - 1, footerH - 1, 16);
+      ctx.stroke();
+
+      const cellW = (W - PAD * 2) / labels.length;
+      labels.forEach((p, i) => {
+        const cx = (W - PAD) - i * cellW - cellW / 2;
+        // Divider between cells (RTL)
+        if (i > 0) {
+          const dividerX = cx + cellW / 2;
+          ctx.fillStyle = 'rgba(168, 148, 120, 0.18)';
+          ctx.fillRect(dividerX, footerY + 18, 1, footerH - 36);
+        }
+        ctx.textAlign = 'center';
+        // Key (bronze eyebrow)
+        ctx.fillStyle = BRONZE_LIGHT;
+        ctx.font = '700 10px "Rubik", system-ui, sans-serif';
+        ctx.fillText((p[0] || '').toUpperCase(), cx, footerY + 18);
+        // Value
+        ctx.fillStyle = TEXT;
+        ctx.font = '600 22px "Rubik", system-ui, sans-serif';
+        ctx.fillText(p[1] || '—', cx, footerY + 36);
+        // Sub
+        if (p[2]) {
+          ctx.fillStyle = TEXT_DIM;
+          ctx.font = '500 11px "Rubik", system-ui, sans-serif';
+          ctx.fillText(p[2], cx, footerY + 70);
+        }
+      });
+
+      out.toBlob((blob) => {
+        if (!blob) {
+          showToast('שמירה נכשלה', 'error');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ghost-rtscope-${timestampStr()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('תמונת הספקטרוגרם נשמרה בהצלחה', 'success');
+      }, 'image/png');
+    }
+
+    // Ghost-style label pill helper (used inside saveImage)
+    function drawLabelPill(ctx, text, x, y, opts) {
+      opts = opts || {};
+      const align = opts.align || 'left';
+      const accent = opts.accent === 'bronze';
+      ctx.save();
+      ctx.font = '700 10px "Rubik", system-ui, sans-serif';
+      const padX = 11;
+      const padY = 6;
+      const upper = text.toUpperCase();
+      const w = ctx.measureText(upper).width + padX * 2;
+      const h = 22;
+      const px = align === 'right' ? x - w : x;
+      ctx.fillStyle = 'rgba(10, 10, 10, 0.65)';
+      roundRect(ctx, px, y, w, h, 999);
+      ctx.fill();
+      ctx.strokeStyle = accent ? 'rgba(168, 148, 120, 0.55)' : 'rgba(168, 148, 120, 0.32)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, px + 0.5, y + 0.5, w - 1, h - 1, 999);
+      ctx.stroke();
+      ctx.fillStyle = accent ? '#D4BC9A' : '#A89478';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(upper, px + w / 2, y + h / 2 + 1);
+      ctx.restore();
+    }
+
+    async function refreshDeviceList(options) {
+      const opts = options || {};
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        return [];
+      }
+      let devices;
+      try {
+        devices = await navigator.mediaDevices.enumerateDevices();
+      } catch (_) {
+        return [];
+      }
+      const audioInputs = devices.filter((d) => d.kind === 'audioinput');
+
+      const previousIds = new Set(knownInputIds);
+      const currentIds = new Set();
+      audioInputs.forEach((d) => currentIds.add(d.deviceId));
+
+      const newIphone = audioInputs.find(
+        (d) => isIphoneLabel(d.label) && !previousIds.has(d.deviceId)
+      );
+      const activeDeviceMissing =
+        state.running &&
+        state.activeDeviceId &&
+        ![...currentIds].some((id) => id === state.activeDeviceId);
+
+      const prevSelection = deviceSelect.value;
+      deviceSelect.innerHTML = '';
+      const def = document.createElement('option');
+      def.value = '';
+      def.textContent = 'מיקרופון ברירת מחדל';
+      deviceSelect.appendChild(def);
+      audioInputs.forEach((d, i) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = formatDeviceLabel(d.label, i);
+        if (isIphoneLabel(d.label)) opt.dataset.iphone = '1';
+        deviceSelect.appendChild(opt);
+      });
+      const selectionStillExists =
+        prevSelection === '' || audioInputs.some((d) => d.deviceId === prevSelection);
+      deviceSelect.value = selectionStillExists ? prevSelection : '';
+      state.selectedDeviceId = deviceSelect.value;
+
+      knownInputIds.clear();
+      currentIds.forEach((id) => knownInputIds.add(id));
+
+      if (activeDeviceMissing) {
+        state.selectedDeviceId = '';
+        deviceSelect.value = '';
+        showToast('המכשיר נותק. עוברים למיקרופון ברירת מחדל', 'error');
+        switchDevice('').catch(() => stopAudio());
+      } else if (newIphone && !opts.silent && previousIds.size > 0) {
+        showToast('זוהה אייפון בהמשכיות. בחר אותו מתפריט מקור הקול', 'success');
+      }
+
+      return audioInputs;
+    }
+
+    function onDeviceSelectionChange() {
+      const id = deviceSelect.value || '';
+      if (state.running) {
+        switchDevice(id);
+      } else {
+        state.selectedDeviceId = id;
+      }
+    }
+
+    /* ─── Pattern Templates · capture, persistence, detection, alert ───── */
+
+    const TEMPLATES_STORAGE_KEY = 'ghost.rtscope.templates.v1';
+    const DETECTION_STORAGE_KEY = 'ghost.rtscope.detectionEnabled.v1';
+    const TEMPLATE_VEC_SIZE = 32;
+    const DETECTION_THROTTLE_MS = 45;
+    const DETECTION_COOLDOWN_MS = 1500;
+    /* Coarse search: sweep template position in X and Y over a wider search
+       window. Multi-scale tolerates slight time/frequency stretching, and
+       multi-X-position catches the pattern even when its right edge isn't
+       exactly aligned with the canvas right edge on this particular frame. */
+    const DETECTION_Y_STEP = 6;            /* coarse Y stride (px) */
+    const DETECTION_Y_REFINE_STEP = 1;     /* fine Y stride around coarse best */
+    const DETECTION_Y_REFINE_RANGE = 7;    /* ± px around coarse-best Y to refine */
+    const DETECTION_X_RANGE_FRAC = 0.30;   /* widen search slice to (1+this) × tplW */
+    const DETECTION_X_POSITIONS = 5;       /* number of X anchor positions to test */
+    const DETECTION_SCALES = [0.85, 1.0, 1.18]; /* multi-scale (W,H together) */
+    const DETECTION_MAX_ACTIVE = 10;
+    const ALERT_VISIBLE_MS = 1800;
+
+    const templatesBadge = $('templatesBadge');
+    const tplPanel = $('tplPanel');
+    const tplPanelBackdrop = $('tplPanelBackdrop');
+    const tplPanelBtn = $('tplPanelBtn');
+    const tplPanelCount = $('tplPanelCount');
+    const tplPanelCloseBtn = $('tplPanelCloseBtn');
+    const tplListEl = $('tplListEl');
+    const tplExportBtn = $('tplExportBtn');
+    const tplImportBtn = $('tplImportBtn');
+    const tplImportFile = $('tplImportFile');
+    const tplClearAllBtn = $('tplClearAllBtn');
+    const detectionToggleWrap = $('detectionToggleWrap');
+    const detectionSwitch = $('detectionSwitch');
+    const detectionLabel = $('detectionLabel');
+    const saveTplBackdrop = $('saveTplBackdrop');
+    const saveTplThumb = $('saveTplThumb');
+    const saveTplLabelInput = $('saveTplLabelInput');
+    const saveTplThreshold = $('saveTplThreshold');
+    const saveTplThresholdPct = $('saveTplThresholdPct');
+    const saveTplCancelBtn = $('saveTplCancelBtn');
+    const saveTplConfirmBtn = $('saveTplConfirmBtn');
+    const alertOverlay = $('alertOverlay');
+    const alertOverlayTitle = $('alertOverlayTitle');
+    const alertOverlayScore = $('alertOverlayScore');
+
+    function genTemplateId() {
+      return 'tpl_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e6).toString(36);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    /* Convert RGBA ImageData to grayscale Float32 (luminance, 0..1). */
+    function imageDataToGray(imgd) {
+      const w = imgd.width;
+      const h = imgd.height;
+      const d = imgd.data;
+      const out = new Float32Array(w * h);
+      for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+        out[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) / 255;
+      }
+      return out;
+    }
+
+    /* Downsample a sub-rectangle of a gray buffer to TEMPLATE_VEC_SIZE x TEMPLATE_VEC_SIZE
+       and z-score normalize. Returns Float32Array of length TEMPLATE_VEC_SIZE^2. */
+    function downsampleNormalize(gray, fullW, x0, y0, w, h) {
+      const size = TEMPLATE_VEC_SIZE;
+      const vec = new Float32Array(size * size);
+      for (let yy = 0; yy < size; yy++) {
+        const sy = y0 + Math.min(h - 1, ((yy * h) / size) | 0);
+        for (let xx = 0; xx < size; xx++) {
+          const sx = x0 + Math.min(w - 1, ((xx * w) / size) | 0);
+          vec[yy * size + xx] = gray[sy * fullW + sx];
+        }
+      }
+      let sum = 0;
+      for (let i = 0; i < vec.length; i++) sum += vec[i];
+      const mean = sum / vec.length;
+      let sq = 0;
+      for (let i = 0; i < vec.length; i++) {
+        const d = vec[i] - mean;
+        vec[i] = d;
+        sq += d * d;
+      }
+      const std = Math.sqrt(sq / vec.length) || 1e-6;
+      for (let i = 0; i < vec.length; i++) vec[i] /= std;
+      return vec;
+    }
+
+    function scoreNCC(a, b) {
+      let dot = 0;
+      for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+      return dot / a.length;
+    }
+
+    /* Build a small data-URL thumbnail of a sub-region of the spectrogram canvas. */
+    function makeThumbnailDataUrl(rect) {
+      const tw = 96;
+      const th = 64;
+      const out = document.createElement('canvas');
+      out.width = tw;
+      out.height = th;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, tw, th);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      try {
+        ctx.drawImage(specCanvas, rect.x, rect.y, rect.width, rect.height, 0, 0, tw, th);
+      } catch (_) {}
+      return out.toDataURL('image/png');
+    }
+
+    /* Called when the user releases a valid drag. Captures the spectrogram patch
+       under the rect and opens the save-template modal. */
+    function beginPendingTemplate(rect) {
+      const W = specCanvas.width;
+      const H = specCanvas.height;
+      const x = Math.max(0, Math.min(W - 1, Math.round(rect.x)));
+      const y = Math.max(0, Math.min(H - 1, Math.round(rect.y)));
+      const w = Math.max(2, Math.min(W - x, Math.round(rect.width)));
+      const h = Math.max(2, Math.min(H - y, Math.round(rect.height)));
+      let imgd;
+      try {
+        imgd = specCtx.getImageData(x, y, w, h);
+      } catch (e) {
+        showToast('כשל בלכידת התבנית מהקנבס', 'error');
+        return;
+      }
+      const gray = imageDataToGray(imgd);
+      const pattern = downsampleNormalize(gray, w, 0, 0, w, h);
+      const thumb = makeThumbnailDataUrl({ x: x, y: y, width: w, height: h });
+      state.pendingTemplate = {
+        width: w,
+        height: h,
+        pattern: pattern,
+        thumbnailDataUrl: thumb
+      };
+      openSaveTemplateModal();
+    }
+
+    function openSaveTemplateModal() {
+      if (!state.pendingTemplate) return;
+      saveTplLabelInput.value = '';
+      saveTplThreshold.value = '75';
+      saveTplThresholdPct.textContent = '75%';
+      saveTplThumb.src = state.pendingTemplate.thumbnailDataUrl;
+      saveTplBackdrop.classList.add('show');
+      setTimeout(() => { try { saveTplLabelInput.focus(); } catch (_) {} }, 80);
+    }
+
+    function closeSaveTemplateModal(commit) {
+      if (commit) {
+        const label = (saveTplLabelInput.value || '').trim();
+        if (!label) {
+          showToast('יש להזין שם תווית', 'error');
+          try { saveTplLabelInput.focus(); } catch (_) {}
+          return;
+        }
+        const pct = Math.max(50, Math.min(99, parseInt(saveTplThreshold.value, 10) || 75));
+        commitSavedTemplate(label, pct / 100);
+      }
+      saveTplBackdrop.classList.remove('show');
+      state.pendingTemplate = null;
+    }
+
+    function commitSavedTemplate(label, threshold) {
+      const p = state.pendingTemplate;
+      if (!p) return;
+      const tpl = {
+        id: genTemplateId(),
+        label: label,
+        threshold: threshold,
+        width: p.width,
+        height: p.height,
+        pattern: Array.from(p.pattern),
+        thumbnailDataUrl: p.thumbnailDataUrl,
+        createdAt: Date.now(),
+        muted: false,
+        _patternF32: p.pattern
+      };
+      state.templates.push(tpl);
+      persistTemplates();
+      renderTemplatesPanel();
+      updateTemplatesBadge();
+      openTplPanel();
+      showToast(`התבנית "${label}" נשמרה`, 'success');
+    }
+
+    /* Persistence */
+
+    function persistTemplates() {
+      try {
+        const minimal = state.templates.map((t) => ({
+          id: t.id,
+          label: t.label,
+          threshold: t.threshold,
+          width: t.width,
+          height: t.height,
+          pattern: t.pattern,
+          thumbnailDataUrl: t.thumbnailDataUrl,
+          createdAt: t.createdAt,
+          muted: !!t.muted
+        }));
+        localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(minimal));
+      } catch (e) {
+        showToast('שמירת התבניות נכשלה (אחסון מלא?)', 'error');
+      }
+    }
+
+    function loadTemplates() {
+      try {
+        const raw = localStorage.getItem(TEMPLATES_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const SIZE = TEMPLATE_VEC_SIZE * TEMPLATE_VEC_SIZE;
+        return parsed
+          .filter((t) =>
+            t && typeof t.id === 'string' && typeof t.label === 'string' &&
+            typeof t.threshold === 'number' &&
+            Array.isArray(t.pattern) && t.pattern.length === SIZE)
+          .map((t) => ({
+            id: t.id,
+            label: t.label,
+            threshold: t.threshold,
+            width: t.width || 64,
+            height: t.height || 48,
+            pattern: t.pattern,
+            thumbnailDataUrl: t.thumbnailDataUrl || '',
+            createdAt: t.createdAt || Date.now(),
+            muted: !!t.muted,
+            _patternF32: Float32Array.from(t.pattern)
+          }));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function persistDetectionEnabled() {
+      try {
+        localStorage.setItem(DETECTION_STORAGE_KEY, state.detection.enabled ? '1' : '0');
+      } catch (_) {}
+    }
+
+    function loadDetectionEnabled() {
+      try {
+        const v = localStorage.getItem(DETECTION_STORAGE_KEY);
+        return v === null ? true : v === '1';
+      } catch (_) { return true; }
+    }
+
+    /* Import / Export */
+
+    function exportTemplates() {
+      if (state.templates.length === 0) {
+        showToast('אין תבניות לייצוא', 'error');
+        return;
+      }
+      const payload = {
+        format: 'ghost-rtscope-templates',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        templates: state.templates.map((t) => ({
+          id: t.id,
+          label: t.label,
+          threshold: t.threshold,
+          width: t.width,
+          height: t.height,
+          pattern: t.pattern,
+          thumbnailDataUrl: t.thumbnailDataUrl,
+          createdAt: t.createdAt,
+          muted: !!t.muted
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ghost-templates-' + timestampStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('התבניות יוצאו לקובץ', 'success');
+    }
+
+    function importTemplatesFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = () => showToast('כשל בקריאת הקובץ', 'error');
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const arr = parsed && Array.isArray(parsed.templates)
+            ? parsed.templates
+            : (Array.isArray(parsed) ? parsed : []);
+          const SIZE = TEMPLATE_VEC_SIZE * TEMPLATE_VEC_SIZE;
+          const valid = arr
+            .filter((t) =>
+              t && typeof t.label === 'string' &&
+              typeof t.threshold === 'number' &&
+              Array.isArray(t.pattern) && t.pattern.length === SIZE)
+            .map((t) => ({
+              id: typeof t.id === 'string' ? t.id : genTemplateId(),
+              label: t.label,
+              threshold: Math.max(0.3, Math.min(0.999, t.threshold)),
+              width: typeof t.width === 'number' ? t.width : 64,
+              height: typeof t.height === 'number' ? t.height : 48,
+              pattern: t.pattern,
+              thumbnailDataUrl: typeof t.thumbnailDataUrl === 'string' ? t.thumbnailDataUrl : '',
+              createdAt: typeof t.createdAt === 'number' ? t.createdAt : Date.now(),
+              muted: !!t.muted,
+              _patternF32: Float32Array.from(t.pattern)
+            }));
+          if (valid.length === 0) {
+            showToast('הקובץ אינו מכיל תבניות תקינות', 'error');
+            return;
+          }
+          const existingIds = new Set(state.templates.map((t) => t.id));
+          valid.forEach((t) => { if (existingIds.has(t.id)) t.id = genTemplateId(); });
+          state.templates = state.templates.concat(valid);
+          persistTemplates();
+          renderTemplatesPanel();
+          updateTemplatesBadge();
+          showToast(`יובאו ${valid.length} תבניות`, 'success');
+        } catch (e) {
+          showToast('כשל בקריאת הקובץ', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* Panel / badge rendering */
+
+    function updateTemplatesBadge() {
+      const n = state.templates.length;
+      templatesBadge.textContent = n === 1 ? 'תבנית 1' : n + ' תבניות';
+      templatesBadge.classList.toggle('show', n > 0);
+      if (tplPanelCount) tplPanelCount.textContent = String(n);
+      tplPanelBtn.classList.toggle('active', n > 0 && state.detection.enabled);
+    }
+
+    function renderTemplatesPanel() {
+      if (!tplListEl) return;
+      if (state.templates.length === 0) {
+        tplListEl.innerHTML = '<div class="tpl-empty">עדיין לא נשמרו תבניות.<br/>סמן מקטע על הספקטוגרם כדי ליצור.</div>';
+        return;
+      }
+      const html = state.templates.map((t) => {
+        const pct = Math.round(t.threshold * 100);
+        const thumbSrc = t.thumbnailDataUrl || '';
+        return '<div class="tpl-row' + (t.muted ? ' muted' : '') + '" data-id="' + t.id + '">'
+          + '<span class="thumb">' + (thumbSrc ? '<img alt="" src="' + thumbSrc + '" />' : '') + '</span>'
+          + '<div class="meta">'
+          +   '<div class="top-row">'
+          +     '<span class="label-text">' + escapeHtml(t.label) + '</span>'
+          +     '<span class="row-actions">'
+          +       '<button type="button" data-action="mute" title="' + (t.muted ? 'הפעל סאונד' : 'השתק תבנית') + '">' + (t.muted ? 'הפעל' : 'השתק') + '</button>'
+          +       '<button type="button" class="icon-btn danger" data-action="delete" title="מחק תבנית" aria-label="מחק">×</button>'
+          +     '</span>'
+          +   '</div>'
+          +   '<div class="controls">'
+          +     '<span class="threshold-label">סף</span>'
+          +     '<input type="range" min="50" max="99" value="' + pct + '" data-action="threshold" />'
+          +     '<span class="pct">' + pct + '%</span>'
+          +   '</div>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+      tplListEl.innerHTML = html;
+    }
+
+    function openTplPanel() {
+      tplPanel.classList.add('show');
+      tplPanelBackdrop.classList.add('show');
+      renderTemplatesPanel();
+    }
+    function closeTplPanel() {
+      tplPanel.classList.remove('show');
+      tplPanelBackdrop.classList.remove('show');
+    }
+
+    function setDetectionEnabled(on) {
+      state.detection.enabled = !!on;
+      persistDetectionEnabled();
+      detectionSwitch.classList.toggle('on', state.detection.enabled);
+      detectionLabel.textContent = state.detection.enabled ? 'סריקה פעילה' : 'סריקה כבויה';
+      detectionToggleWrap.setAttribute('aria-checked', state.detection.enabled ? 'true' : 'false');
+      updateTemplatesBadge();
+    }
+
+    /* Detection — sweeps each template across the rightmost slice of the live
+       spectrogram in X, Y and across a few scales, then refines the best Y
+       sub-pixel-style with a finer step. Emits an alert when normalized
+       cross-correlation (NCC) ≥ threshold (with cooldown). */
+    let _lastDetectionAt = 0;
+    let _detectionWarned = false;
+
+    function runDetection(now) {
+      if (!state.detection.enabled) return;
+      if (state.frozen) return;
+      if (state.drag && state.drag.moved) return;
+      if (state.templates.length === 0) return;
+      if (saveTplBackdrop.classList.contains('show')) return;
+      const t = typeof now === 'number' ? now : performance.now();
+      if (t - _lastDetectionAt < DETECTION_THROTTLE_MS) return;
+      _lastDetectionAt = t;
+
+      const W = specCanvas.width;
+      const H = specCanvas.height;
+      if (W < 8 || H < 8) return;
+
+      if (state.templates.length > DETECTION_MAX_ACTIVE && !_detectionWarned) {
+        _detectionWarned = true;
+        showToast('יותר מ-' + DETECTION_MAX_ACTIVE + ' תבניות — נסרקות רק ' + DETECTION_MAX_ACTIVE + ' הראשונות', 'error');
+      }
+      const limit = Math.min(state.templates.length, DETECTION_MAX_ACTIVE);
+      const maxScale = DETECTION_SCALES[DETECTION_SCALES.length - 1];
+
+      for (let i = 0; i < limit; i++) {
+        const tpl = state.templates[i];
+        if (tpl.muted) continue;
+        const baseW = tpl.width;
+        const baseH = tpl.height;
+        if (baseW < 4 || baseH < 4) continue;
+
+        /* Grab a wider slice than the template width so we can probe several
+           X anchor positions and the largest scale without re-reading pixels. */
+        const maxTplW = Math.min(W, Math.round(baseW * maxScale));
+        const sliceW = Math.min(W, Math.round(maxTplW * (1 + DETECTION_X_RANGE_FRAC)));
+        if (sliceW < 4) continue;
+        const sliceX = W - sliceW;
+        let imgd;
+        try {
+          imgd = specCtx.getImageData(sliceX, 0, sliceW, H);
+        } catch (_) { continue; }
+        const gray = imageDataToGray(imgd);
+        if (!tpl._patternF32 || tpl._patternF32.length !== TEMPLATE_VEC_SIZE * TEMPLATE_VEC_SIZE) {
+          tpl._patternF32 = Float32Array.from(tpl.pattern);
+        }
+
+        let bestScore = -Infinity;
+        let bestY = 0;
+        let bestX = 0;
+        let bestW = baseW;
+        let bestH = baseH;
+
+        /* Coarse scan: multi-scale × multi-X-position × stepped Y. */
+        for (let s = 0; s < DETECTION_SCALES.length; s++) {
+          const sc = DETECTION_SCALES[s];
+          const tplW = Math.max(4, Math.min(sliceW, Math.round(baseW * sc)));
+          const tplH = Math.max(4, Math.min(H, Math.round(baseH * sc)));
+          const xMax = sliceW - tplW;
+          const yMax = H - tplH;
+          if (xMax < 0 || yMax < 0) continue;
+
+          const xCount = Math.min(DETECTION_X_POSITIONS, xMax + 1);
+          for (let xi = 0; xi < xCount; xi++) {
+            /* X positions are spread from x=0 (oldest in slice) to x=xMax
+               (newest, right-edge-aligned). Right-edge alignment is included
+               because xi=xCount-1 yields x=xMax. */
+            const x = xCount === 1 ? xMax : Math.round(xMax * (xi / (xCount - 1)));
+            for (let y = 0; y <= yMax; y += DETECTION_Y_STEP) {
+              const candVec = downsampleNormalize(gray, sliceW, x, y, tplW, tplH);
+              const score = scoreNCC(tpl._patternF32, candVec);
+              if (score > bestScore) {
+                bestScore = score;
+                bestY = y;
+                bestX = x;
+                bestW = tplW;
+                bestH = tplH;
+              }
+            }
+          }
+        }
+
+        /* Fine Y refinement around the coarse best — recovers up to several
+           percentage points of NCC that the step-6 sweep loses to misalignment. */
+        if (bestScore > -Infinity) {
+          const yMaxFine = H - bestH;
+          const yLo = Math.max(0, bestY - DETECTION_Y_REFINE_RANGE);
+          const yHi = Math.min(yMaxFine, bestY + DETECTION_Y_REFINE_RANGE);
+          for (let y = yLo; y <= yHi; y += DETECTION_Y_REFINE_STEP) {
+            if (y === bestY) continue;
+            const candVec = downsampleNormalize(gray, sliceW, bestX, y, bestW, bestH);
+            const score = scoreNCC(tpl._patternF32, candVec);
+            if (score > bestScore) {
+              bestScore = score;
+              bestY = y;
+            }
+          }
+        }
+
+        if (bestScore >= tpl.threshold) {
+          const last = state.detection.lastHitAt[tpl.id] || 0;
+          if (t - last >= DETECTION_COOLDOWN_MS) {
+            state.detection.lastHitAt[tpl.id] = t;
+            triggerAlert(tpl, bestY, bestScore);
+          }
+        }
+      }
+    }
+
+    /* Alert subsystem */
+    let _alertTimer = 0;
+    let _beepCtx = null;
+
+    function triggerAlert(tpl, y, score) {
+      alertOverlayTitle.textContent = 'זוהתה תבנית · ' + tpl.label;
+      alertOverlayScore.textContent = 'ביטחון ' + Math.round(score * 100) + '%';
+      alertOverlay.classList.remove('drone'); /* never inherit drone styling */
+      alertOverlay.classList.add('show');
+      clearTimeout(_alertTimer);
+      _alertTimer = setTimeout(() => alertOverlay.classList.remove('show'), ALERT_VISIBLE_MS);
+      if (!tpl.muted) {
+        playBeep();
+        speakLabel(tpl.label);
+      }
+    }
+
+    function playBeep() {
+      try {
+        let ctx = state.audioCtx;
+        if (!ctx) {
+          if (!_beepCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            _beepCtx = new AC();
+          }
+          ctx = _beepCtx;
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.18);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.42, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } catch (_) {}
+    }
+
+    function speakLabel(label) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const u = new SpeechSynthesisUtterance(String(label));
+        u.lang = 'he-IL';
+        u.rate = 1.05;
+        u.pitch = 1.0;
+        u.volume = 1.0;
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    /* ─── Drone Guard · frequency-threshold line + sustained-energy alert ── */
+
+    const DRONE_STORAGE_KEY = 'ghost.rtscope.droneGuard.v1';
+    const DRONE_REQUIRED_FRAMES = 3;   /* consecutive frames above threshold to fire */
+    const DRONE_COOLDOWN_MS = 2500;    /* min interval between drone alerts */
+    const DRONE_FREQ_MIN = 200;        /* clamp range for the line position */
+    const DRONE_FREQ_MAX = 22000;
+
+    const droneGuardEl = $('droneGuardEl');
+    const droneGuardHandle = $('droneGuardHandle');
+    const droneGuardReadout = $('droneGuardReadout');
+    const droneCard = $('droneCard');
+    const droneCloseBtn = $('droneCloseBtn');
+    const droneFreqText = $('droneFreqText');
+    const droneEnergy = $('droneEnergy');
+    const droneEnergyText = $('droneEnergyText');
+    const droneLevelFill = $('droneLevelFill');
+    const droneLevelMark = $('droneLevelMark');
+    const droneMuteBtn = $('droneMuteBtn');
+    const droneGuardBtn = $('droneGuardBtn');
+    const droneAlertLabel = $('droneAlertLabel');
+    const DRONE_LABEL_MAX = 60;
+
+    /* The freq↔bin↔Y math mirrors drawSpectrogramColumn() exactly: bin is on a
+       log axis from 1 to N-1, mapped to Y from H-1 (low) to 0 (high). */
+    function getFftN() {
+      if (state.freqBuf && state.freqBuf.length > 0) return state.freqBuf.length;
+      return 1024;
+    }
+    function getBinHz() {
+      const sr = state.sampleRate || (state.audioCtx && state.audioCtx.sampleRate) || 48000;
+      const fft = (state.analyser && state.analyser.fftSize) || 2048;
+      return sr / fft;
+    }
+    function freqToFrac(freqHz) {
+      const N = getFftN();
+      const binHz = getBinHz();
+      const bin = Math.max(1, Math.min(N - 1, freqHz / binHz));
+      const denom = Math.log(N - 1) || 1;
+      /* 0 = top of canvas (high freq), 1 = bottom (low freq). */
+      return Math.max(0, Math.min(1, 1 - Math.log(bin) / denom));
+    }
+    function fracToFreq(frac) {
+      const N = getFftN();
+      const binHz = getBinHz();
+      const denom = Math.log(N - 1) || 1;
+      const t = Math.max(0, Math.min(1, 1 - frac));
+      const bin = Math.exp(t * denom);
+      return bin * binHz;
+    }
+    function formatHz(hz) {
+      if (!isFinite(hz) || hz <= 0) return '— Hz';
+      if (hz >= 1000) return (hz / 1000).toFixed(hz >= 10000 ? 1 : 2) + ' kHz';
+      return Math.round(hz) + ' Hz';
+    }
+
+    function persistDroneGuard() {
+      try {
+        const g = state.droneGuard;
+        const payload = {
+          enabled: !!g.enabled,
+          freqHz: g.freqHz,
+          energyThreshold: g.energyThreshold,
+          muted: !!g.muted,
+          customLabel: g.customLabel || ''
+        };
+        localStorage.setItem(DRONE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+    function loadDroneGuard() {
+      try {
+        const raw = localStorage.getItem(DRONE_STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return;
+        const g = state.droneGuard;
+        if (typeof p.enabled === 'boolean') g.enabled = p.enabled;
+        if (typeof p.freqHz === 'number' && p.freqHz > 0) {
+          g.freqHz = Math.max(DRONE_FREQ_MIN, Math.min(DRONE_FREQ_MAX, p.freqHz));
+        }
+        if (typeof p.energyThreshold === 'number') {
+          g.energyThreshold = Math.max(20, Math.min(250, p.energyThreshold));
+        }
+        if (typeof p.muted === 'boolean') g.muted = p.muted;
+        if (typeof p.customLabel === 'string') {
+          g.customLabel = p.customLabel.slice(0, DRONE_LABEL_MAX);
+        }
+      } catch (_) {}
+    }
+
+    /* Refresh the line's CSS Y, the in-line readout, and the settings-card
+       text fields. Safe to call any time — re-reads current freqHz/threshold. */
+    function updateDroneGuardUi() {
+      const g = state.droneGuard;
+      const frac = freqToFrac(g.freqHz);
+      const pct = (frac * 100).toFixed(3) + '%';
+      droneGuardEl.style.setProperty('--guard-y', pct);
+      const hzTxt = formatHz(g.freqHz);
+      droneGuardReadout.textContent = hzTxt + '  ·  ⚡ ' + g.energyThreshold;
+      droneFreqText.textContent = hzTxt;
+      droneEnergyText.textContent = String(g.energyThreshold);
+      droneEnergy.value = String(g.energyThreshold);
+      droneMuteBtn.textContent = g.muted ? 'בטל השתקה' : 'השתק';
+      droneMuteBtn.setAttribute('data-muted', g.muted ? 'true' : 'false');
+      /* Don't fight the user's caret — only sync the input when it's not focused. */
+      if (droneAlertLabel && document.activeElement !== droneAlertLabel) {
+        droneAlertLabel.value = g.customLabel || '';
+      }
+      droneGuardHandle.setAttribute('aria-valuenow', String(Math.round(g.freqHz)));
+      /* Energy level bar: current peak (above the line) vs threshold marker. */
+      const fill = Math.max(0, Math.min(255, g.lastLevel)) / 255 * 100;
+      droneLevelFill.style.width = fill.toFixed(1) + '%';
+      droneLevelMark.style.left = (g.energyThreshold / 255 * 100).toFixed(1) + '%';
+    }
+
+    function setDroneGuardEnabled(on) {
+      state.droneGuard.enabled = !!on;
+      droneGuardEl.setAttribute('data-enabled', on ? 'true' : 'false');
+      droneGuardEl.setAttribute('aria-hidden', on ? 'false' : 'true');
+      droneCard.setAttribute('data-enabled', on ? 'true' : 'false');
+      droneGuardBtn.classList.toggle('active', !!on);
+      droneGuardBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      state.droneGuard.aboveCount = 0;
+      updateDroneGuardUi();
+      persistDroneGuard();
+    }
+
+    function setDroneFreq(hz, persist) {
+      const clamped = Math.max(DRONE_FREQ_MIN, Math.min(DRONE_FREQ_MAX, hz));
+      state.droneGuard.freqHz = clamped;
+      updateDroneGuardUi();
+      if (persist) persistDroneGuard();
+    }
+    function setDroneEnergyThreshold(v, persist) {
+      const clamped = Math.max(20, Math.min(250, Math.round(v)));
+      state.droneGuard.energyThreshold = clamped;
+      updateDroneGuardUi();
+      if (persist) persistDroneGuard();
+    }
+    function toggleDroneMute() {
+      state.droneGuard.muted = !state.droneGuard.muted;
+      updateDroneGuardUi();
+      persistDroneGuard();
+    }
+    function setDroneCustomLabel(text, persist) {
+      const clean = (text == null ? '' : String(text)).replace(/\s+/g, ' ').trim().slice(0, DRONE_LABEL_MAX);
+      state.droneGuard.customLabel = clean;
+      if (persist) persistDroneGuard();
+    }
+
+    /* Pointer drag — handle is positioned via CSS variable --guard-y.
+       We compute the frac from the pointer Y within the panel rect. */
+    let _droneDrag = null;
+    function onDroneHandleDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try { droneGuardHandle.setPointerCapture(e.pointerId); } catch (_) {}
+      _droneDrag = { pointerId: e.pointerId };
+      droneGuardEl.classList.add('dragging');
+    }
+    function onDroneHandleMove(e) {
+      if (!_droneDrag || _droneDrag.pointerId !== e.pointerId) return;
+      const rect = droneGuardEl.getBoundingClientRect();
+      const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      const frac = y / Math.max(1, rect.height);
+      setDroneFreq(fracToFreq(frac), false);
+    }
+    function onDroneHandleUp(e) {
+      if (!_droneDrag || _droneDrag.pointerId !== e.pointerId) return;
+      _droneDrag = null;
+      droneGuardEl.classList.remove('dragging');
+      persistDroneGuard();
+    }
+    function onDroneHandleKey(e) {
+      const g = state.droneGuard;
+      let step = 0;
+      if (e.key === 'ArrowUp')        step = +50;
+      else if (e.key === 'ArrowDown') step = -50;
+      else if (e.key === 'PageUp')    step = +500;
+      else if (e.key === 'PageDown')  step = -500;
+      else return;
+      e.preventDefault();
+      setDroneFreq(g.freqHz + step, true);
+    }
+
+    /* Detection — measures the loudest byte-FFT bin above the line and fires
+       when it has held above the energy threshold for DRONE_REQUIRED_FRAMES
+       consecutive frames. Cooldown is enforced after every trigger. */
+    function runDroneGuard(now) {
+      const g = state.droneGuard;
+      if (!g.enabled) return;
+      if (state.frozen) return;
+      if (!state.freqBuf || !state.analyser) return;
+      const t = typeof now === 'number' ? now : performance.now();
+      const N = state.freqBuf.length;
+      const binHz = getBinHz();
+      /* binStart is the first bin strictly above the line (higher frequency). */
+      const binStart = Math.max(1, Math.min(N - 1, Math.ceil(g.freqHz / binHz)));
+      let maxVal = 0;
+      let maxBin = binStart;
+      for (let i = binStart; i < N; i++) {
+        const v = state.freqBuf[i];
+        if (v > maxVal) { maxVal = v; maxBin = i; }
+      }
+      g.lastLevel = maxVal;
+      g.lastPeakBin = maxBin;
+      /* Cheap rate-limited UI refresh of the level bar (every other frame). */
+      if (!runDroneGuard._tick) runDroneGuard._tick = 0;
+      if ((++runDroneGuard._tick & 1) === 0) {
+        const fill = (maxVal / 255) * 100;
+        droneLevelFill.style.width = fill.toFixed(1) + '%';
+      }
+      if (t - g.lastHitAt < DRONE_COOLDOWN_MS) {
+        g.aboveCount = 0;
+        return;
+      }
+      if (maxVal >= g.energyThreshold) {
+        g.aboveCount++;
+        if (g.aboveCount >= DRONE_REQUIRED_FRAMES) {
+          g.aboveCount = 0;
+          g.lastHitAt = t;
+          triggerDroneAlert(maxBin * binHz, maxVal);
+        }
+      } else {
+        g.aboveCount = 0;
+      }
+    }
+
+    function triggerDroneAlert(detectedHz, level) {
+      const custom = (state.droneGuard.customLabel || '').trim();
+      const title = custom || ('זוהה רחפן · ' + formatHz(detectedHz));
+      alertOverlayTitle.textContent = title;
+      alertOverlayScore.textContent = 'עוצמה ' + Math.round((level / 255) * 100) + '%  ·  סף ' +
+        Math.round((state.droneGuard.energyThreshold / 255) * 100) + '%';
+      alertOverlay.classList.add('show');
+      alertOverlay.classList.add('drone');
+      clearTimeout(_alertTimer);
+      _alertTimer = setTimeout(() => {
+        alertOverlay.classList.remove('show');
+        alertOverlay.classList.remove('drone');
+      }, ALERT_VISIBLE_MS);
+      if (!state.droneGuard.muted) {
+        playDroneSiren();
+        speakLabel(custom || 'זוהה רחפן');
+      }
+    }
+
+    function playDroneSiren() {
+      try {
+        let ctx = state.audioCtx;
+        if (!ctx) {
+          if (!_beepCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            _beepCtx = new AC();
+          }
+          ctx = _beepCtx;
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        /* Two-tone falling-rising siren — distinct from the template beep. */
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.18);
+        osc.frequency.exponentialRampToValueAtTime(720, now + 0.36);
+        osc.frequency.exponentialRampToValueAtTime(460, now + 0.54);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.32, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.62);
+      } catch (_) {}
+    }
+
+    /* Wire up template UI events */
+
+    tplPanelBtn.addEventListener('click', () => {
+      if (tplPanel.classList.contains('show')) closeTplPanel();
+      else openTplPanel();
+    });
+    tplPanelCloseBtn.addEventListener('click', closeTplPanel);
+    tplPanelBackdrop.addEventListener('click', closeTplPanel);
+
+    detectionToggleWrap.addEventListener('click', () => {
+      setDetectionEnabled(!state.detection.enabled);
+    });
+    detectionToggleWrap.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        setDetectionEnabled(!state.detection.enabled);
+      }
+    });
+
+    tplExportBtn.addEventListener('click', exportTemplates);
+    tplImportBtn.addEventListener('click', () => tplImportFile.click());
+    tplImportFile.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importTemplatesFromFile(file);
+      e.target.value = '';
+    });
+    tplClearAllBtn.addEventListener('click', () => {
+      if (state.templates.length === 0) return;
+      const ok = window.confirm('למחוק את כל ' + state.templates.length + ' התבניות? פעולה זו אינה הפיכה.');
+      if (!ok) return;
+      state.templates = [];
+      state.detection.lastHitAt = {};
+      persistTemplates();
+      renderTemplatesPanel();
+      updateTemplatesBadge();
+      showToast('כל התבניות נמחקו', 'success');
+    });
+
+    tplListEl.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.tagName !== 'INPUT' || t.dataset.action !== 'threshold') return;
+      const row = t.closest('.tpl-row');
+      if (!row) return;
+      const id = row.dataset.id;
+      const tpl = state.templates.find((x) => x.id === id);
+      if (!tpl) return;
+      const pct = Math.max(50, Math.min(99, parseInt(t.value, 10) || 75));
+      tpl.threshold = pct / 100;
+      const pctEl = row.querySelector('.pct');
+      if (pctEl) pctEl.textContent = pct + '%';
+      persistTemplates();
+    });
+
+    tplListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const row = btn.closest('.tpl-row');
+      if (!row) return;
+      const id = row.dataset.id;
+      const idx = state.templates.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const tpl = state.templates[idx];
+      if (btn.dataset.action === 'mute') {
+        tpl.muted = !tpl.muted;
+        persistTemplates();
+        renderTemplatesPanel();
+      } else if (btn.dataset.action === 'delete') {
+        state.templates.splice(idx, 1);
+        delete state.detection.lastHitAt[id];
+        persistTemplates();
+        renderTemplatesPanel();
+        updateTemplatesBadge();
+        showToast('התבנית "' + tpl.label + '" נמחקה', 'success');
+      }
+    });
+
+    saveTplThreshold.addEventListener('input', () => {
+      saveTplThresholdPct.textContent = saveTplThreshold.value + '%';
+    });
+    saveTplConfirmBtn.addEventListener('click', () => closeSaveTemplateModal(true));
+    saveTplCancelBtn.addEventListener('click', () => closeSaveTemplateModal(false));
+    saveTplBackdrop.addEventListener('click', (e) => {
+      if (e.target === saveTplBackdrop) closeSaveTemplateModal(false);
+    });
+    saveTplLabelInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); closeSaveTemplateModal(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeSaveTemplateModal(false); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (saveTplBackdrop.classList.contains('show')) {
+          e.preventDefault();
+          closeSaveTemplateModal(false);
+        } else if (tplPanel.classList.contains('show')) {
+          e.preventDefault();
+          closeTplPanel();
+        } else if (alertOverlay.classList.contains('show')) {
+          e.preventDefault();
+          alertOverlay.classList.remove('show');
+          clearTimeout(_alertTimer);
+        }
+      }
+    });
+
+    /* Drone-Guard UI wiring */
+    droneGuardBtn.addEventListener('click', () => {
+      setDroneGuardEnabled(!state.droneGuard.enabled);
+    });
+    droneCloseBtn.addEventListener('click', () => setDroneGuardEnabled(false));
+    droneGuardHandle.addEventListener('pointerdown', onDroneHandleDown);
+    droneGuardHandle.addEventListener('pointermove', onDroneHandleMove);
+    droneGuardHandle.addEventListener('pointerup', onDroneHandleUp);
+    droneGuardHandle.addEventListener('pointercancel', onDroneHandleUp);
+    droneGuardHandle.addEventListener('keydown', onDroneHandleKey);
+    droneEnergy.addEventListener('input', (e) => {
+      setDroneEnergyThreshold(parseInt(e.target.value, 10), false);
+    });
+    droneEnergy.addEventListener('change', (e) => {
+      setDroneEnergyThreshold(parseInt(e.target.value, 10), true);
+    });
+    droneMuteBtn.addEventListener('click', toggleDroneMute);
+    droneAlertLabel.addEventListener('input', (e) => {
+      /* Live update so a test trigger uses the latest text without leaving the field. */
+      setDroneCustomLabel(e.target.value, false);
+    });
+    droneAlertLabel.addEventListener('change', (e) => {
+      setDroneCustomLabel(e.target.value, true);
+      e.target.value = state.droneGuard.customLabel; /* echo cleaned value back */
+    });
+    droneAlertLabel.addEventListener('blur', () => persistDroneGuard());
+    droneAlertLabel.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); droneAlertLabel.blur(); }
+    });
+
+    /* Bootstrap templates state from localStorage */
+    state.templates = loadTemplates();
+    state.detection.enabled = loadDetectionEnabled();
+    setDetectionEnabled(state.detection.enabled);
+    updateTemplatesBadge();
+    renderTemplatesPanel();
+    loadDroneGuard();
+    setDroneGuardEnabled(state.droneGuard.enabled);
+
+    toggleRunBtn.addEventListener('click', toggleRun);
+    freezeBtn.addEventListener('click', toggleFreeze);
+    saveBtn.addEventListener('click', saveImage);
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Delete' || e.key === 'Backspace') &&
+          state.marks.length > 0 &&
+          (e.target === document.body || e.target === specOverlay)) {
+        e.preventDefault();
+        clearAllMarks(false);
+      }
+    });
+    deviceSelect.addEventListener('change', onDeviceSelectionChange);
+    refreshDevicesBtn.addEventListener('click', async () => {
+      const list = await refreshDeviceList({ silent: true });
+      showToast(`נמצאו ${list.length} מקורות קלט`, 'success');
+    });
+    retryBtn.addEventListener('click', () => {
+      hideError();
+      startAudio();
+    });
+
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', () => {
+        refreshDeviceList().catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if (state.running) stopAudio();
+    });
+
+    requestAnimationFrame(() => {
+      resizeAll();
+      updateMarksUi();
+    });
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('error');
+      showError('הדפדפן אינו תומך בגישה למיקרופון. נסה Chrome/Safari/Firefox עדכניים.');
+      toggleRunBtn.disabled = true;
+      deviceSelect.disabled = true;
+      refreshDevicesBtn.disabled = true;
+    } else {
+      refreshDeviceList({ silent: true }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
